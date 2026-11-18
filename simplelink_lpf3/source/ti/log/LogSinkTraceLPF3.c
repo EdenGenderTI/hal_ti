@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024-2025 Texas Instruments Incorporated - http://www.ti.com
+ * Copyright (c) 2024-2026 Texas Instruments Incorporated - http://www.ti.com
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -45,6 +45,7 @@
 #include <ti/drivers/dpl/HwiP.h>
 #include <ti/devices/DeviceFamily.h>
 #include DeviceFamily_constructPath(inc/hw_lrfdtrc.h)
+#include DeviceFamily_constructPath(inc/hw_lrfddbell.h)
 #include DeviceFamily_constructPath(inc/hw_memmap.h)
 #include DeviceFamily_constructPath(driverlib/hapi.h)
 
@@ -74,6 +75,8 @@
 #define MAX_ARG_COUNT     4
 #define CHANNEL_FIELD_MAX 4
 
+void LogSinkTraceLPF3_configPinMux(void);
+
 /* Look up table to get comnbined length of arguments
  * 1 and 2 arguments have double length */
 static const uint8_t nArgLut[MAX_ARG_COUNT + 1] = {0, 2, 4, 3, 4};
@@ -83,23 +86,16 @@ static const uint8_t channelLut[CHANNEL_FIELD_MAX + 1] = {0, 0, 1, 2, 0};
 
 static Power_NotifyObj LogSinkTraceLPF3_powerAwakeStandbyObj;
 
-static int_fast16_t LogSinkTraceLPF3_postNotify(uint_fast16_t eventType, uintptr_t eventArg, uintptr_t clientArg);
+/* Variable to ensure initialization is only done once. */
+static volatile bool LogSinkTraceLPF3_isInitialized = false;
 
-/* Configure tracer pin muxing for the OS environment.
- *
- * The default (SimpleLink) implementation configures the GPIO mux using
- * GPIO_setConfigAndMux() with tracerPin and tracerPinMux from the
- * shared configuration struct. Other OSes (such as Zephyr) can provide a
- * strong override that performs no action because pinctrl has already applied
- * the mux, or implements alternative mux programming if needed.
- *
- * This function is declared weak intentionally to allow each OS to
- * supply its own behavior without modifying the shared header or struct layout.
+/* Variable to ensure it is not attempted to use the tracer before it is
+ * enabled.
  */
-void __attribute__((weak)) LogSinkTraceLPF3_configPinMux(void)
-{
-    GPIO_setConfigAndMux(LogSinkTraceLPF3_config.tracerPin, GPIO_CFG_NO_DIR, LogSinkTraceLPF3_config.tracerPinMux);
-}
+static volatile bool LogSinkTraceLPF3_isEnabled = false;
+
+/* Callback function for power notifications. */
+static int_fast16_t LogSinkTraceLPF3_powerNotify(uint_fast16_t eventType, uintptr_t eventArg, uintptr_t clientArg);
 
 void LogSinkTraceLPF3_enable(void)
 {
@@ -115,17 +111,37 @@ void LogSinkTraceLPF3_enable(void)
 
     /* Give enough time for FPGA tracer to lock on to signal */
     HapiWaitUs(5);
+
+    /* Mark tracer as enabled. */
+    LogSinkTraceLPF3_isEnabled = true;
+}
+
+void __attribute__((weak)) LogSinkTraceLPF3_configPinMux(void)
+{
+    GPIO_setConfigAndMux(LogSinkTraceLPF3_config.tracerPin, GPIO_CFG_NO_DIR, LogSinkTraceLPF3_config.tracerPinMux);
 }
 
 void LogSinkTraceLPF3_init(void)
 {
+
+    /* Only perform initialization once. */
+    uintptr_t key = HwiP_disable();
+    if (LogSinkTraceLPF3_isInitialized == true)
+    {
+        HwiP_restore(key);
+        return;
+    }
+
+    LogSinkTraceLPF3_isInitialized = true;
+    HwiP_restore(key);
+
     /* Enable tracer clock */
     Power_setDependency(PowerLPF3_PERIPH_LRFD_TRC);
 
-    /* Register for wakeup event */
+    /* Register for standby entry and wakeup event */
     Power_registerNotify(&LogSinkTraceLPF3_powerAwakeStandbyObj,
-                         PowerLPF3_AWAKE_STANDBY,
-                         (Power_NotifyFxn)LogSinkTraceLPF3_postNotify,
+                         PowerLPF3_ENTERING_STANDBY | PowerLPF3_AWAKE_STANDBY,
+                         (Power_NotifyFxn)LogSinkTraceLPF3_powerNotify,
                          (uintptr_t)NULL);
 
     /* The IO muxing is OS dependent. For example, in SimpleLink, this can be
@@ -154,6 +170,12 @@ void LogSinkTraceLPF3_printf(const Log_Module *handle,
     int32_t channelField;
     int32_t channelIndex;
     uint32_t key;
+
+    if (LogSinkTraceLPF3_isEnabled == false)
+    {
+        /* Not enabled. Can't do any logs. Just return. */
+        return;
+    }
 
     /* Check the channel field to see which channel to send the log to */
     channelField = ((headerPtr & LogSinkTraceLPF3_CHANNEL_M) >> LogSinkTraceLPF3_CHANNEL_S);
@@ -336,12 +358,17 @@ void LogSinkTraceLPF3_bufSingleton(const Log_Module *handle,
 /*
  *  ======== LogSinkTraceLPF3_postNotify ========
  */
-static int_fast16_t LogSinkTraceLPF3_postNotify(uint_fast16_t eventType, uintptr_t eventArg, uintptr_t clientArg)
+static int_fast16_t LogSinkTraceLPF3_powerNotify(uint_fast16_t eventType, uintptr_t eventArg, uintptr_t clientArg)
 {
-    /* Reconfigure the hardware if returning from sleep */
-    if (eventType == (uint32_t)PowerLPF3_AWAKE_STANDBY)
+    if (eventType == PowerLPF3_AWAKE_STANDBY)
     {
+        /* Reconfigure the hardware if returning from standby */
         LogSinkTraceLPF3_enable();
+    }
+    else if (eventType == PowerLPF3_ENTERING_STANDBY)
+    {
+        /* Mark tracer as disabled until it is re-enabled after standby. */
+        LogSinkTraceLPF3_isEnabled = false;
     }
 
     return Power_NOTIFYDONE;
