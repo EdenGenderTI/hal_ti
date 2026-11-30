@@ -40,9 +40,10 @@
 
 // Core-specific CMSIS header file. The core header includes the
 // toolchain-specific CMSIS header files through cmsis_compiler.h.
-#if defined(ZEPHYR)
+#if defined(__ZEPHYR__)
 // Zephyr provides CMSIS-Core through the cmsis_6 module.
 #include <core_cm0plus.h>
 #else
 #include "core/core_cm0plus.h"
+#endif
 #endif
