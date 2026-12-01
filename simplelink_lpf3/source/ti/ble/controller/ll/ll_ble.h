@@ -184,7 +184,7 @@
 #define RX_TEST_REPEAT_AFTER_RX_PKT    1
 
 // Radio Timer (RAT) Times (in 250ns ticks)
-#define RAT_TICKS_IN_1US               4         // Connection Jitter
+#define RAT_TICKS_IN_1US               4U        // Connection Jitter
 #define RAT_TICKS_IN_3US               12        // Aux Start Time Workaround for 2M
 #define RAT_TICKS_IN_4US               16        // Max Range Delay (1km)
 #define RAT_TICKS_IN_6US               24        // Timestamp correction
@@ -192,6 +192,7 @@
 #define RAT_TICKS_IN_15_5US            62        // TP/TIM/SLA/BV-05
 #define RAT_TICKS_IN_16US              64        // Connection Jitter
 #define RAT_TICKS_IN_20US              80
+#define RAT_TICKS_IN_25US              100
 #define RAT_TICKS_IN_30US              120
 #define RAT_TICKS_IN_40US              160       // Primary Channel Branch Delay
 #define RAT_TICKS_IN_64US              256       // Radio Rx Settle Time

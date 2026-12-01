@@ -79,6 +79,7 @@
 #ifndef CTRL_ADV_NCONN_H_
 #define CTRL_ADV_NCONN_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_common.h"
 #include "ti/ble/controller/ll/ll_ble.h"
 #include "ti/ble/controller/ll/ll_ae.h"
@@ -115,34 +116,55 @@ extern void llCmdAdvStartedEventHandle(void);
 extern hciStatus_t hciCmdParserLegacyAdvertiser(uint8_t* pData, uint16_t cmdOpCode);
 
 
-// Wrapper functions for the feature implementations
-void OPT_llProcessAdvAddrResolutionTimeout(void);
-void OPT_llSetTaskAdv(uint8_t startType, void* nextSecCmd);
-taskInfo_t* OPT_llSelectTaskAdv(uint8_t secTaskID, uint32_t timeGap);
-llStatus_t OPT_LL_ClearAdvSets(void);
-uint8_t OPT_LL_CountAdvSets(uint8_t type);
-advSet_t* OPT_LL_GetAdvSet(uint8_t handle, uint8_t allocFlag);
-llStatus_t OPT_LL_SetSecAdvChanMap(uint8_t* chanMap);
-void OPT_llExtAdv_PostProcess(void);
-hciStatus_t OPT_hciCmdParserAdvertiser(uint8_t* pData, uint16_t cmdOpCode);
-hciStatus_t OPT_hciCmdParserExtVendorSpecificBroadcaster(uint8_t* pData, uint16_t cmdOpCode);
-void OPT_LL_rclAdvRxEntryDone(void);
-uint8_t OPT_LL_IsAdvertizeWithRandomAddress(void);
-void OPT_LL_UpdateAdvSCAValue(uint16_t scaInPPM);
-uint8_t OPT_llCheckAdvEvtType(uint8_t advEvtType);
-uint8_t OPT_llHandoverDisableAdv(uint8_t advHandle);
-uint8_t OPT_llCheckAdvHealth(uint32_t* currentTime, volatile uint32_t* advTime);
-void* OPT_llFindNextAdvSet(void);
-void OPT_LL_DisableAdvSets(void);
-uint8_t OPT_llCmDisableCurAdv(void);
-uint8_t OPT_llCompareSecondaryPrimaryTasksQoSParam_adv(llConnState_t* primConnPtr);
-void OPT_llSelectTasksetTimeGapForAdv(uint32_t* timeGap);
-void OPT_llFreeTaskAdv(void);
-void OPT_llCalculateAdvTimeGap(uint32_t* timeGap);
-void OPT_hci_tl_ClearAdvSet(void);
-uint8_t OPT_processAdvExtraHCICmd(hciPacket_t* pMsg);
-void OPT_hci_tl_initAdvCallbacks(void);
-void OPT_llCmdAdvStartedEventHandle(void);
-hciStatus_t OPT_hciCmdParserLegacyAdvertiser(uint8_t* pData, uint16_t cmdOpCode);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_adv_nconn.c), which defines CTRL_STUB_ADV_NCONN_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_adv_nconn.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_ADV_NCONN_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK void OPT_llProcessAdvAddrResolutionTimeout(void);
+OPT_WEAK void OPT_llSetTaskAdv(uint8_t startType, void* nextSecCmd);
+OPT_WEAK taskInfo_t* OPT_llSelectTaskAdv(uint8_t secTaskID, uint32_t timeGap);
+OPT_WEAK llStatus_t OPT_LL_ClearAdvSets(void);
+OPT_WEAK uint8_t OPT_LL_CountAdvSets(uint8_t type);
+OPT_WEAK advSet_t* OPT_LL_GetAdvSet(uint8_t handle, uint8_t allocFlag);
+OPT_WEAK llStatus_t OPT_LL_SetSecAdvChanMap(uint8_t* chanMap);
+OPT_WEAK void OPT_llExtAdv_PostProcess(void);
+OPT_WEAK hciStatus_t OPT_hciCmdParserAdvertiser(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK hciStatus_t OPT_hciCmdParserExtVendorSpecificBroadcaster(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK void OPT_LL_rclAdvRxEntryDone(void);
+OPT_WEAK uint8_t OPT_LL_IsAdvertizeWithRandomAddress(void);
+OPT_WEAK void OPT_LL_UpdateAdvSCAValue(uint16_t scaInPPM);
+OPT_WEAK uint8_t OPT_llCheckAdvEvtType(uint8_t advEvtType);
+OPT_WEAK uint8_t OPT_llHandoverDisableAdv(uint8_t advHandle);
+OPT_WEAK uint8_t OPT_llCheckAdvHealth(uint32_t* currentTime, volatile uint32_t* advTime);
+OPT_WEAK void* OPT_llFindNextAdvSet(void);
+OPT_WEAK void OPT_LL_DisableAdvSets(void);
+OPT_WEAK uint8_t OPT_llCmDisableCurAdv(void);
+OPT_WEAK uint8_t OPT_llCompareSecondaryPrimaryTasksQoSParam_adv(llConnState_t* primConnPtr);
+OPT_WEAK void OPT_llSelectTasksetTimeGapForAdv(uint32_t* timeGap);
+OPT_WEAK void OPT_llFreeTaskAdv(void);
+OPT_WEAK void OPT_llCalculateAdvTimeGap(uint32_t* timeGap);
+OPT_WEAK void OPT_hci_tl_ClearAdvSet(void);
+OPT_WEAK uint8_t OPT_processAdvExtraHCICmd(hciPacket_t* pMsg);
+OPT_WEAK void OPT_hci_tl_initAdvCallbacks(void);
+OPT_WEAK void OPT_llCmdAdvStartedEventHandle(void);
+OPT_WEAK hciStatus_t OPT_hciCmdParserLegacyAdvertiser(uint8_t* pData, uint16_t cmdOpCode);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_ADV_NCONN_H_ */

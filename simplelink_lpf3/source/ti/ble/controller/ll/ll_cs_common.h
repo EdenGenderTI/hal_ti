@@ -93,6 +93,7 @@
 #define CS_IN_C_LEN                            CS_CSIN_LEN/2
 #define CS_IV_C_LEN                            CS_CSIV_LEN/2
 #define CS_FILTERED_CHAN_MAX_SIZE              72
+#define CS_CH3C_SHUFFLED_ARR_MAX_SIZE          136U // #3c NonMode0ShuffledChannelArray capacity: one rep at a time, worst-case output = CS_CH3C_MAX_SALTED_LEN
 #define CS_RNDM_SIZE                           16U
 #define CS_DRBG_NUM_BITS                       (CS_RNDM_SIZE * BITS_PER_BYTE)
 #define CS_MAX_TRANSACTION_IDS                 10
@@ -120,6 +121,7 @@
 #define CS_MAX_SUBEVENTS_PER_PROCEDURE         32
 #define CS_INFINITE_PROCEDURE_REPETITIONS      0U
 #define CS_SINGLE_PROCEDURE                    1U
+#define CS_TX_PWR_DELTA_NO_RECOMMENDATION      ((int8_t)-128)
 
 // Capabilities
 #define CS_MAX_NUM_CONFIG_SUPPORTED            0x04
@@ -156,7 +158,7 @@
 // of this bitwise number.
 #define CS_T_IP1_IP2_CAP          0x0078 // supported: 40, 50, 60, 80us, (145us Mandatory)
 #define CS_T_FCS_CAP              0x01C0 // supported: 80us, 100us, 120us, (150us Mandatory)
-#define CS_T_PM_CAP               0x02   // supported: 20us, (40us Mandatory)
+#define CS_T_PM_CAP               0x02   // supported: 20us, (40us Mandatory);
 
 #define CS_T_SW_CAP               0x0A   // antenna switch period
 #define CS_T_SW_DEFAULT           0U     // Default Value (when default num antennas (1) is used)
@@ -434,27 +436,40 @@ typedef struct
     uint8 CSPV[CS_CSPV_LEN];
 } csSecVectors_t;
 
-/* CS Capabilities */
-/* This struct is based on the PDU CS_CAPABILTITIES_REQ/RSP in the SPEC Core_v6.0 */
-/* Therefore, shall not be changed unless the there is an update to the PDU */
+/*
+ * CS Capabilities — internal (DB/API) representation.
+ *
+ * Unpacked struct with natural alignment; no wire-format constraints.
+ * Bitfields from the CS_CAPABILITIES_REQ/RSP PDU (wire bytes 10 and 11) are
+ * expanded into individual uint8_t fields so that field access carries no
+ * packed-struct overhead.
+ * This is the type used everywhere except at PDU parse/serialize boundaries.
+ *
+ * Wire-format encoding/decoding is handled exclusively by:
+ *   llCsCapab_ParsePDU()      — PDU bytes -> llCsCapabilities_t
+ *   llCsCapab_SerializePDU()  — llCsCapabilities_t -> PDU bytes
+ */
 struct llCsCapab_t
 {
-    uint8_t  optionalModes;      //!< indicates which of the optional CS modes are supported
-    uint8_t  rttCap;             //!< indicate which of the time-of-flight accuracy requirements are met
+    uint8_t  optionalModes;      //!< Indicates which of the optional CS modes are supported
+    uint8_t  rttCap;             //!< Indicate which of the time-of-flight accuracy requirements are met
     uint8_t  rttAAOnlyN;         //!< Number of CS steps of single packet exchanges needed
     uint8_t  rttSoundingN;       //!< Number of CS steps of single packet exchanges needed
     uint8_t  rttRandomPayloadN;  //!< Num of CS steps of single packet exchange needed
     uint16_t nadmSounding;       //!< NADM Sounding Capability
     uint16_t nadmRandomSeq;      //!< NADM Random Sequence Capability
     uint8_t  optionalCsSyncPhy;  //!< supported CS sync PHYs, bit mapped field
-    uint8_t  numAntennas:4;      //!< the number of antenna elements that are available for CS tone exchanges
-    uint8_t  maxAntPath:4;       //!< max number of antenna paths that are supported
-    uint8_t  role:2;             //!< initiator or reflector or both
-    uint8_t  rfu0:1;             //!< reserved for future use
-    uint8_t  noFAE:1;            //!< No FAE
-    uint8_t  chSel3c:1;          //!< channel selection 3c support
-    uint8_t  csBasedRanging:1;   //!< CS based ranging
-    uint8_t  rfu1:2;             //!< reserved for future use
+    /* Wire bytes 10-11 packed into bitfields (saves 5 bytes per instance).
+     * LP_EM_CC2340R53 RAM limit motivates packing — N+1 instances exist
+     * (1 global ownCapabilities + N per-conn peerCapabilities). */
+    uint8_t  numAntennas:4;      //!< number of antenna elements (wire byte 10 [3:0], max 4)
+    uint8_t  maxAntPath:4;       //!< max antenna paths supported (wire byte 10 [7:4], max 4)
+    uint8_t  role:2;             //!< initiator or reflector or both (wire byte 11 [1:0])
+    uint8_t  ipt:1;              //!< Inline PCT Transfer (wire byte 11 bit [2])
+    uint8_t  noFAE:1;            //!< No FAE (wire byte 11 bit [3])
+    uint8_t  chSel3c:1;          //!< channel selection 3c support (wire byte 11 bit [4])
+    uint8_t  csBasedRanging:1;   //!< CS based ranging (wire byte 11 bit [5])
+    /* rfu1 (wire byte 11 bits [7:6]) not stored; 2 bits padding here */
     uint8_t  numConfig;          //!< Number of CS configurations supported per conn
     uint16_t maxProcedures;      //!< Max num of CS procedures supported
     uint8_t  tSwCap;             //!< Antenna switch time capability
@@ -462,43 +477,265 @@ struct llCsCapab_t
     uint16_t tIp2Cap;            //!< tTP2 Capability
     uint16_t tFcsCap;            //!< tFCS Capability
     uint16_t tPmCsap;            //!< tPM Capability
-    uint8_t  snrTxCap;           //!< Spec defines an additional byte for RFU
-} __attribute__((packed));
-// Typedef separated from packed struct due to MisraC
+    uint8_t  snrTxCap;           //!< RTT_PHY[0] | TX_SNR_Capability[7:1]
+    uint16_t tIP2IPTCap;         //!< Inline PCT Transfer timing capabilities
+    uint8_t  tSWIPT;             //!< Inline PCT Transfer switch time capability
+    uint8_t  rtt2mAAOnlyN;       //!< RTT 2M AA-only N (v2 only; 0 when RTT_PHY=0)
+    uint8_t  rtt2mSoundingN;     //!< RTT 2M Sounding N (v2 only; 0 when RTT_PHY=0)
+    uint8_t  rtt2mRandomSeqN;    //!< RTT 2M Random Sequence N (v2 only; 0 when RTT_PHY=0)
+};
+// Typedef separated from struct due to MisraC
 typedef struct llCsCapab_t llCsCapabilities_t;
 
-/* CS Configuration */
-/* This struct is based on the PDU CS_CONFIG_REQ/RSP in the SPEC Core_v6.0 */
-/* Therefore, shall not be changed unless the there is an update to the PDU */
+/*
+ * CS Capabilities PDU wire layout — packed, matches CS_CAPABILITIES_REQ/RSP PDU payload.
+ * (Core Spec v6.0, Vol 6, Part B)
+ *
+ * Used ONLY inside llCsCapab_ParsePDU() and llCsCapab_SerializePDU().
+ * Never stored in the DB or passed through the API.
+ *
+ *   [0]     optionalModes
+ *   [1]     rttCap
+ *   [2]     rttAAOnlyN
+ *   [3]     rttSoundingN
+ *   [4]     rttRandomPayloadN
+ *   [5-6]   nadmSounding (little-endian)
+ *   [7-8]   nadmRandomSeq (little-endian)
+ *   [9]     optionalCsSyncPhy
+ *   [10]    numAntennas[3:0] | maxAntPath[7:4]
+ *   [11]    role[1:0] | ipt[2] | noFAE[3] | chSel3c[4] | csBasedRanging[5] | rfu1[7:6]
+ *   [12]    numConfig
+ *   [13-14] maxProcedures (little-endian)
+ *   [15]    tSwCap
+ *   [16-17] tIp1Cap (little-endian)
+ *   [18-19] tIp2Cap (little-endian)
+ *   [20-21] tFcsCap (little-endian)
+ *   [22-23] tPmCsap (little-endian)
+ *   [24]    RTT_PHY[0] | snrTxCap[7:1]
+ *
+ *   --- v2 tail (present when ipt=1) ---
+ *   [25-26] tIP2IPTCap (little-endian)
+ *   [27]    tSWIPT
+ *   [28]    rtt2mAAOnlyN
+ *   [29]    rtt2mSoundingN
+ *   [30]    rtt2mRandomSeqN
+ */
+struct llCsCapabPdu_t
+{
+    uint8_t optionalModes;
+    uint8_t rttCap;
+    uint8_t rttAAOnlyN;
+    uint8_t rttSoundingN;
+    uint8_t rttRandomPayloadN;
+    uint8_t nadmSounding[2];    /* little-endian */
+    uint8_t nadmRandomSeq[2];   /* little-endian */
+    uint8_t optionalCsSyncPhy;
+    uint8_t byte10;             /* numAntennas[3:0] | maxAntPath[7:4]                                     */
+    uint8_t byte11;             /* role[1:0] | ipt[2] | noFAE[3] | chSel3c[4] | csBasedRanging[5] | rfu1[7:6] */
+    uint8_t numConfig;
+    uint8_t maxProcedures[2];   /* little-endian */
+    uint8_t tSwCap;
+    uint8_t tIp1Cap[2];         /* little-endian */
+    uint8_t tIp2Cap[2];         /* little-endian */
+    uint8_t tFcsCap[2];         /* little-endian */
+    uint8_t tPmCsap[2];         /* little-endian */
+    uint8_t snrTxCap;
+    uint8_t ipt;
+    uint8_t tIP2IPTCap[2];      /* little-endian */
+    uint8_t tSWIPT;
+    uint8_t rtt2mAAOnlyN;
+    uint8_t rtt2mSoundingN;
+    uint8_t rtt2mRandomSeqN;
+} __attribute__((packed));
+// Typedef separated from struct due to MisraC
+typedef struct llCsCapabPdu_t llCsCapabPdu_t;
+
+/* Paranoia check: wire payload must be exactly 32 bytes */
+_Static_assert(sizeof(llCsCapabPdu_t) == 32, "llCsCapabPdu_t size mismatch with CS_CAPABILITIES PDU");
+
+/* Bit-field decode helpers for llCsCapabPdu_t byte10 */
+#define CS_CAPAB_PDU_GET_NUM_ANT(b)        ((uint8_t)((b) & 0x0FU))
+#define CS_CAPAB_PDU_GET_MAX_ANT_PATH(b)   ((uint8_t)(((b) >> 4U) & 0x0FU))
+
+/* Bit-field decode helpers for llCsCapabPdu_t byte11 */
+#define CS_CAPAB_PDU_GET_ROLE(b)           ((uint8_t)((b) & 0x03U))
+#define CS_CAPAB_PDU_GET_IPT_CAPAB(b)      ((uint8_t)(((b) >> 2U) & 0x01U))
+#define CS_CAPAB_PDU_GET_NO_FAE(b)         ((uint8_t)(((b) >> 3U) & 0x01U))
+#define CS_CAPAB_PDU_GET_CH_SEL_3C(b)      ((uint8_t)(((b) >> 4U) & 0x01U))
+#define CS_CAPAB_PDU_GET_CS_BASED_RNG(b)   ((uint8_t)(((b) >> 5U) & 0x01U))
+
+/* Byte 24 (TX_SNR_Capability): bits[7:1] = SNR capability, bit[0] = RTT_PHY */
+#define CS_CAPAB_PDU_GET_RTT_PHY(b)        ((uint8_t)((b) & 0x01U))
+#define CS_CAPAB_PDU_GET_TX_SNR(b)         ((uint8_t)(((b) >> 1U) & 0x7FU))
+#define CS_CAPAB_PDU_SET_BYTE24(snr, rttPhy) \
+    ((uint8_t)((((snr) & 0x7FU) << 1U) | ((rttPhy) & 0x01U)))
+
+/* Bit-field encode helpers - rfu1 is always written as 0 */
+#define CS_CAPAB_PDU_SET_BYTE10(ant, path) \
+    ((uint8_t)(((ant) & 0x0FU) | (((path) & 0x0FU) << 4U)))
+#define CS_CAPAB_PDU_SET_BYTE11(role, ipt, noFAE, ch3c, csRng) \
+    ((uint8_t)(((role) & 0x03U) | (((ipt) & 0x01U) << 2U) | (((noFAE) & 0x01U) << 3U) | \
+               (((ch3c) & 0x01U) << 4U) | (((csRng) & 0x01U) << 5U)))
+
+/* CAPABILITIES PDU payload lengths (excludes the 1-byte LL opcode) */
+#define CS_CAPAB_PDU_LEN_V1    25
+#define CS_CAPAB_PDU_LEN_V2    31    /* v1 + T_IP2_IPT_Capability(2) + T_SW_IPT(1) + RTT_2M_AA_Only_N(1) + RTT_2M_Sounding_N(1) + RTT_2M_Random_Sequence_N(1) */
+
+/* Check if this device supports CS Enhancement #1 (bit 75, page 1).
+ * Gates v2 capabilities PDU fields (IPT, RTT 2M).
+ * NOTE: This checks the LOCAL device capability only. For PDU length
+ * decisions on a specific connection, use llCsConnSupportsV2() which
+ * checks per-connection negotiated features (AND of both sides). */
+static inline bool llCsSupportsV2(void)
+{
+    return ( (deviceFeatureSetExt.featureSetPage1[1] & LL_FEATURE_CS_ENHANCEMENT_1) != 0 );
+}
+
+/* Check if CS Enhancement #1 is supported on a specific connection.
+ * Returns TRUE only if both sides negotiated the feature via
+ * LL_FEATURE_EXT_REQ/RSP. Use this to gate v2 PDU lengths. */
+static inline bool llCsConnSupportsV2(const llConnState_t *connPtr)
+{
+    return ( (connPtr->featureSetExtInfo.featureSetPage1[1] & LL_FEATURE_CS_ENHANCEMENT_1) != 0 );
+}
+
+/* Check if the peer supports the Extended Reject Indication LL feature on a
+ * specific connection (AND of both sides, valid after feature exchange; the bit
+ * is cleared on connection setup until then).
+ * The Core spec requires a Controller supporting Channel Sounding to also support
+ * LL_REJECT_EXT_IND, so CS procedures must not be run with a peer that lacks it. */
+static inline bool llCsPeerSupportsRejectExt(const llConnState_t *connPtr)
+{
+    return ( (connPtr->featureSetInfo.featureSet[LL_FEATURE_BYTE_0] & LL_FEATURE_REJECT_EXT_IND) ? true : false );
+}
+
+/* TRUE when (opcode, pktLen) is a v2-length CS Capabilities REQ/RSP and the
+ * connection has negotiated CS Enhancement #1. Used by the control-packet
+ * length check to admit v2 PDUs alongside the fixed v1 entry in ctrlPktLenTable. */
+#define LL_CS_CAPABILITIES_V2_LEN_VALID(connPtr, opcode, pktLen)                                          \
+    (((((opcode) == LL_CTRL_CS_CAPABILITIES_REQ) && ((pktLen) == LL_CS_CAPABILITIES_REQ_PAYLOAD_LEN_V2)) || \
+      (((opcode) == LL_CTRL_CS_CAPABILITIES_RSP) && ((pktLen) == LL_CS_CAPABILITIES_RSP_PAYLOAD_LEN_V2))) && \
+     llCsConnSupportsV2(connPtr))
+
+/* Wire length (opcode + payload) of a CS_CAPABILITIES REQ or RSP for this
+ * connection. REQ and RSP share the same length; v2 is used only when both
+ * sides have negotiated CS Enhancement #1. */
+#define LL_CS_CAPABILITIES_PDU_LEN(connPtr) \
+    (llCsConnSupportsV2(connPtr) ? LL_CS_CAPABILITIES_REQ_PAYLOAD_LEN_V2 \
+                                 : LL_CS_CAPABILITIES_REQ_PAYLOAD_LEN)
+
+/*
+ * CS Configuration — internal (DB/API) representation.
+ *
+ * Unpacked struct with natural alignment; no wire-format constraints.
+ * Bitfields from the CS_CONFIG_REQ PDU are expanded into individual uint8
+ * fields so that field access carries no packed-struct overhead.
+ * This is the type used everywhere except at PDU parse/serialize boundaries.
+ *
+ * Wire-format encoding/decoding is handled exclusively by:
+ *   csConfig_ParsePDU()   — PDU bytes -> csConfigurationSet_t
+ *   csConfig_SerializePDU() — csConfigurationSet_t -> PDU bytes
+ */
 struct csConfig_t
 {
-    uint8 configId:6;         /* CS configuration ID */
-    uint8 action:2;           /* 0b00 disabled, 0b01 enabled */
-    csChm_t channelMap;       /* channel map. */
+    uint8 configId;           /* CS configuration ID (wire byte 0 bits [5:0]) */
+    uint8 action;             /* 0b00 disabled, 0b01 enabled (wire byte 0 bits [7:6]) */
+    csChm_t channelMap;       /* channel map */
     uint8 chMRepetition;      /* number of times the ChM field will be cycled through */
                               /* for non-mode 0 steps within a CS procedure */
-    uint8 mainMode;           /* which CS modes are to be used */
-    uint8 subMode;            /* which CS modes are to be used */
-    uint8 mainModeMinSteps;   /* range of Main_Mode steps to be executed before */
+    uint8_t mainMode;           /* which CS modes are to be used */
+    uint8_t subMode;            /* which CS modes are to be used */
+    uint8_t mainModeMinSteps;   /* range of Main_Mode steps to be executed before */
                               /* a Sub_Mode step is executed */
     uint8 mainModeMaxSteps;
     uint8 mainModeRepetition; /* num of main mode steps from the last CS subevent to be repeated */
-    uint8 modeZeroSteps;      /*  number of mode 0 steps to be included at the beginning of each CS Subevent */
+    uint8 modeZeroSteps;      /* number of mode 0 steps to be included at the beginning of each CS Subevent */
     uint8 csSyncPhy;          /* transmit and receive PHY to be used */
-    uint8 rttType:4;          /* which RTT variant is to be used */
-    uint8 role:2;
-    uint8 rfu0:2;
-    uint8 chSel:4;            /* channel selection algorithm to be used */
-    uint8 ch3cShape:4;        /* selected shape to be rendered */
-    uint8 ch3CJump;           /* one of the valid CSChannelJump values defined in table 32? */
+    uint8 rttType;            /* which RTT variant is to be used (wire byte 19 bits [3:0]) */
+    uint8 role;               /* CS role (wire byte 19 bits [5:4]) */
+    uint8 chSel;              /* channel selection algorithm to be used (wire byte 20 bits [3:0]) */
+    uint8 ch3cShape;          /* selected shape to be rendered (wire byte 20 bits [7:4]) */
+    uint8 ch3CJump;           /* one of the valid CSChannelJump values */
     uint8 tIP1;               /* Index of the period used between RTT packets */
     uint8 tIP2;               /* Index of the interlude period used between CS tones */
     uint8 tFCs;               /* Index used for frequency changes */
     uint8 tPM;                /* Index for the measurement period of CS tones */
+    /* Note: rfu0 (wire byte 19 bit [7]) and rfu1 (wire byte 26) are not stored;
+     * both are written as 0 on serialize */
+    uint8 csEnhancements;     /* CS_Enhancements byte (bit 0 = IPT, wire byte 19 bit [6]) */
+};
+// Typedef separated from struct due to MisraC
+typedef struct csConfig_t csConfigurationSet_t;
+
+/*
+ * CS Configuration PDU wire layout — packed, matches CS_CONFIG_REQ PDU payload.
+ * (Core Spec v6.0, Vol 6, Part B, CS_CONFIG_REQ)
+ *
+ * Used ONLY inside csConfig_ParsePDU() and csConfig_SerializePDU().
+ * Never stored in the DB or passed through the API.
+ *
+ *   [0]     configId[5:0] | action[7:6]
+ *   [1-10]  channelMap[10]
+ *   [11]    chMRepetition
+ *   [12]    mainMode
+ *   [13]    subMode
+ *   [14]    mainModeMinSteps
+ *   [15]    mainModeMaxSteps
+ *   [16]    mainModeRepetition
+ *   [17]    modeZeroSteps
+ *   [18]    csSyncPhy
+ *   [19]    rttType[3:0] | role[5:4] | ipt[6] | rfu0[7]
+ *   [20]    chSel[3:0] | ch3cShape[7:4]
+ *   [21]    ch3CJump
+ *   [22]    tIP1
+ *   [23]    tIP2
+ *   [24]    tFCs
+ *   [25]    tPM
+ *   [26]    rfu1
+ */
+struct csConfigPdu_t
+{
+    uint8 byte0;                      /* configId[5:0] | action[7:6]         */
+    uint8 channelMap[CS_CHM_SIZE];    /* 10-byte channel map                 */
+    uint8 chMRepetition;
+    uint8 mainMode;
+    uint8 subMode;
+    uint8 mainModeMinSteps;
+    uint8 mainModeMaxSteps;
+    uint8 mainModeRepetition;
+    uint8 modeZeroSteps;
+    uint8 csSyncPhy;
+    uint8 byte19;                     /* rttType[3:0] | role[5:4] | ipt[6] | rfu0[7] */
+    uint8 byte20;                     /* chSel[3:0]   | ch3cShape[7:4]        */
+    uint8 ch3CJump;
+    uint8 tIP1;
+    uint8 tIP2;
+    uint8 tFCs;
+    uint8 tPM;
     uint8 rfu1;
 } __attribute__((packed));
-// Typedef separated from packed struct due to MisraC
-typedef struct csConfig_t csConfigurationSet_t;
+// Typedef separated from struct due to MisraC
+typedef struct csConfigPdu_t csConfigPdu_t;
+
+/* Paranoia check: wire payload must be exactly 27 bytes (LL_CS_CONFIG_REQ_PL_LEN - 1) */
+_Static_assert(sizeof(csConfigPdu_t) == 27, "csConfigPdu_t size mismatch with CS_CONFIG_REQ PDU");
+
+/* Bit-field decode helpers for csConfigPdu_t packed bytes */
+#define CS_CFG_PDU_GET_CONFIG_ID(b)   ((uint8)((b) & 0x3FU))
+#define CS_CFG_PDU_GET_ACTION(b)      ((uint8)(((b) >> 6U) & 0x03U))
+#define CS_CFG_PDU_GET_RTT_TYPE(b)    ((uint8)((b) & 0x0FU))
+#define CS_CFG_PDU_GET_ROLE(b)        ((uint8)(((b) >> 4U) & 0x03U))
+#define CS_CFG_PDU_GET_IPT(b)         ((uint8)(((b) >> 6U) & 0x01U))
+#define CS_ENHANCEMENT_IPT_BIT        0x01u  /*!< CS_Enhancements bit 0: Inline PCT Transfer */
+/* TRUE when a CS configuration has the IPT (CS Enhancement #1) bit set. */
+#define CS_CONFIG_SUPPORTS_IPT(pConfig) (((pConfig)->csEnhancements & CS_ENHANCEMENT_IPT_BIT) ? true : false)
+#define CS_CFG_PDU_GET_CH_SEL(b)      ((uint8)((b) & 0x0FU))
+#define CS_CFG_PDU_GET_CH3C_SHAPE(b)  ((uint8)(((b) >> 4U) & 0x0FU))
+
+/* Bit-field encode helpers — rfu0 is always written as 0 */
+#define CS_CFG_PDU_SET_BYTE0(id, act)      ((uint8)(((id) & 0x3FU) | (((act) & 0x03U) << 6U)))
+#define CS_CFG_PDU_SET_BYTE19(rtt, role, ipt) ((uint8)(((rtt) & 0x0FU) | (((role) & 0x03U) << 4U) | (((ipt) & 0x01U) << 6U)))
+#define CS_CFG_PDU_SET_BYTE20(sel, shape)  ((uint8)(((sel) & 0x0FU) | (((shape) & 0x0FU) << 4U)))
 
 typedef struct
 {
@@ -507,50 +744,61 @@ typedef struct
     int8_t  maxTxPower;
 } csDefaultSettings_t;
 
-/* This structure stores the parameters received from the Host, as some params can be re-negotiated during Enable procedure.*/
 typedef struct
 {
-  uint32_t minSubEventLen;             //!< Min SubEvent Len in microseconds, range 1250us to 4s
-  uint32_t maxSubEventLen;             //!< Max SubEvent Len in microseconds, range 1250us to 4s
-  csACI_e  aci;                        //!< Antenna Config Index
-  uint16 procedureCount;
-} csHostProcedureParams_t;
+    uint16 nTotal;    /* Planned/configured ceiling (e.g., steps per subevent, procedure instances) */
+    uint16 nCounter;  /* Running count toward the ceiling */
+} csCounter_t;
 
-/* CS Procedure Enable */
-/* This struct is based on the PDU CS_REQ/CS_RSP/CS_IND in the SPEC Core_v6.0 */
-/* Therefore, shall not be changed unless there is an update to the PDU */
+/* CS Procedure Enable Data — negotiated parameters stored in the DB and used during CS execution.
+ * Populated from CS_REQ/RSP/IND PDUs; fields not needed at runtime (configId, txSnrI/R) are
+ * kept in csProcedureParams_t instead. */
 typedef struct
 {
-    csHostProcedureParams_t hostProcedureParams;    /* DO NOT CHANGE THE ORDER - this must be the first element *//* Parameters received from the Host, used for CS_REQ */
-    uint8   configId:6;              /* REQ | RSP | IND */
-    uint8   rfu:2;                   /* REQ | RSP | IND */
-    uint16  connEventCount;          /* REQ | RSP | IND */
-    uint32  offset;                  /*  X  |  X  | IND */ /* microseconds */
-    uint32  offsetMin;               /* REQ | RSP |  X  */ /* microseconds */
-    uint32  offsetMax;               /* REQ | RSP |  X  */ /* microseconds */
-    uint16  maxProcedureDur;         /* REQ |  X  |  X  */ /* Maximum duration for each CS procedure. Range: 0x0001 to 0xFFFF. Time = N × 0.625 ms. Time range: 0.625 ms to 40.959375 s */
-    uint16  eventInterval;           /* REQ | RSP | IND */ /* Number of ACL connection events between consecutive CS event anchor points */
-    uint8   subEventsPerEvent;       /* REQ | RSP | IND */ /* nNumber of CS subevents anchored off the same ACL connection event */
-    uint16  subEventInterval;        /* REQ | RSP | IND */ /* Time between consecutive CS subevents anchored off the same ACL connection event. units 625 us*/
-    uint32  subEventLen;             /* REQ | RSP | IND */ /* Duration for each CS subevent in microseconds, range 1250us to 4s */
-    uint16  procedureInterval;       /* REQ |  X  |  X  */ /* units of connInt */
-    uint16  procedureCount;          /* REQ |  X  |  X  */ /* 0x0000 - CS procedures to continue until disabled.
-                                                              0x0001 to 0xFFFF - Number of CS procedures to be scheduled*/
-    csACI_e ACI;                     /* REQ | RSP | IND */
-    uint8   preferredPeerAntenna;    /* REQ |  X  |  X  */
-    uint8   phy;                     /* REQ | RSP | IND */
-    uint8   pwrDelta;                /* REQ | RSP | IND */
-    uint8   txSnrI:4;                /* REQ |  X  |  X  */
-    uint8   txSnrR:4;                /* REQ |  X  |  X  */
-} csProcedureEnable_t;
+    uint32_t offset;               /*  X  |  X  | IND */ /* Selected event offset (μs) */
+    uint32_t offsetMin;            /* REQ | RSP |  X  */ /* Min acceptable offset (μs) — negotiation */
+    uint32_t offsetMax;            /* REQ | RSP |  X  */ /* Max acceptable offset (μs) — negotiation */
+    uint16_t eventAnchorConnEvent; /* REQ | RSP | IND */
+                                   /* Live scheduling tracker: the ACL connection-event counter value
+                                    * on which the *next* CS event (not procedure) is expected to fire.
+                                    *
+                                    * Initialised from the connEventCount field of the CS_REQ / CS_RSP /
+                                    * CS_IND PDU that establishes the first CS event.  Thereafter it is
+                                    * advanced by eventInterval (conn events) each time the RCL reports
+                                    * a CS event done, so it always reflects the next scheduled CS event.
+                                    *
+                                    * NOTE: this field diverges from csProcRepetitions_t.procedureAnchorConnEvent
+                                    * during a multi-event procedure.  procedureAnchorConnEvent stays fixed at
+                                    * the start of the current repetition period; eventAnchorConnEvent moves
+                                    * forward with every CS event within that period.  They are re-synchronised
+                                    * (set to the same value) only at procedure boundaries. */
+    uint16_t eventInterval;        /* REQ | RSP | IND */ /* ACL conn events between CS event anchors */
+    uint16_t subEventInterval;     /* REQ | RSP | IND */ /* Time between subevents (625 μs units) */
+    uint16_t maxProcedureDur;      /* REQ |  X  |  X  */ /* Max procedure duration (625 μs units) */
+    uint16_t procedureInterval;    /* REQ |  X  |  X  */ /* Interval between procedures (conn intervals) */
+    uint16_t procedureCount;       /* REQ |  X  |  X  */ /* Number of procedures to run (OTA nTotal) */
+    uint32_t subEventLen;          /* REQ | RSP | IND */ /* Subevent duration (μs), 1250–4 000 000 */
+    uint8_t  subEventsPerEvent;    /* REQ | RSP | IND */ /* Subevents anchored off the same ACL event */
+    csACI_e  ACI;                  /* REQ | RSP | IND */ /* Antenna Configuration Index */
+    uint8_t  preferredPeerAntenna; /* REQ |  X  |  X  */ /* Preferred peer antenna bitmap */
+    uint8_t  phy;                  /* REQ | RSP | IND */ /* PHY used for CS */
+    int8_t   pwrDelta;             /* REQ | RSP | IND */ /* TX power delta */
+} csEnableProcedureCtrlData_t;
 
 // Channel Map
 typedef struct
 {
-    uint8* shuffledChanIdxArray; /* Channel Index Array */
-    uint8 numChanUsed;           /* Channel used as we iterate over the channels  */
-    uint8 numRepetitions;        /* number of times the channel array was repeated */
+    uint8 *shuffledChanIdxArray;                            /* Pointer to channel index array; backing buffer owned by ll_cs_db.c.
+                                                             * mode0 always points at csMode0ShuffleBuf (72 B).
+                                                             * nonMode0 points at shuffledChanIdxArray3a3b (72 B) for #3a/#3b, or at
+                                                             * shuffledChanIdxArray3cStorage (136 B) for #3c. The strong
+                                                             * OPT_llCsGetNonMode0ShuffleBuf override (linked when CS_CH_SEL_3C is
+                                                             * defined) selects between them via llCsDbGetNonMode0ShuffleBuf();
+                                                             * the weak stub always returns the 72-byte 3a/3b buffer. */
+    uint8 numChanUsed;                                      /* Channel used as we iterate over the channels  */
+    uint8 numRepetitions;                                   /* number of times the channel array was repeated */
     uint8 selectionAlgo;
+    uint8 curLen;                                           /* valid entries in current rep's array (#3c: one rep at a time; #3a/#3b: numChans) */
 } modeSpecificChanInfo_t;
 
 typedef struct
@@ -560,12 +808,6 @@ typedef struct
     modeSpecificChanInfo_t nonMode0;
     uint8 numChans;
 } csChanInfo_t;
-
-typedef struct
-{
-    uint16 numSteps;
-    uint16 stepCount;
-} csSubeventInfo_t;
 
 typedef struct
 {
@@ -605,10 +847,29 @@ typedef struct
 
 typedef struct
 {
-    uint16_t                repetitionsCounter;   /* procedure counter */
+    csCounter_t             repetitions;          /* nTotal = procedures to run, nCounter = completed */
+    uint16_t                procedureAnchorConnEvent;
+                                                  /* Repetition-period anchor: the ACL connection-event counter value
+                                                   * at which the *current* CS repetition period began (i.e. the start
+                                                   * of the last scheduled CS procedure, not the individual CS events
+                                                   * within it).
+                                                   *
+                                                   * Set once at the start of each procedure (from the connEventCount
+                                                   * negotiated in the CS_REQ / CS_IND PDU) and advanced by
+                                                   * procedureInterval at every procedure boundary.  It is never
+                                                   * touched by the RCL mid-procedure.
+                                                   *
+                                                   * Used by llCsRealignProceduresRepetition to detect missed
+                                                   * procedures (MAP_llEventCmp(currentEvent, procedureAnchorConnEvent))
+                                                   * and by llCsPrepareNextProcedure as the base from which the next
+                                                   * repetition start is computed:
+                                                   *   nextConnEvent = procedureAnchorConnEvent + procedureInterval
+                                                   *
+                                                   * NOTE: contrast with csEnableProcedureCtrlData_t.eventAnchorConnEvent, which
+                                                   * is the per-event scheduler trigger and moves by eventInterval
+                                                   * inside a procedure. */
     uint16_t                peerTermProcCount;    /* The peer procedure counter received in the terminate indication */
-    uint16_t                connEvent;            /* The connection event on which we need to start the repeated procedure */
-    csDoneInfo_t            repetitionsDone;        /* Marks the DoneInfo of the procedure repetitions */
+    csDoneInfo_t            repetitionsDone;      /* Marks the DoneInfo of the procedure repetitions */
     csRepetitionsFlags_t    flags;
 } csProcRepetitions_t;
 
@@ -654,7 +915,7 @@ typedef struct
 typedef struct
 {
     csProcCnt_t                 counters;             /* Counters used for the procedure */
-    csSubeventInfo_t            subEventInfo;         /* Subevent Info */
+    csCounter_t                 subEventInfo;         /* Subevent step counters: nTotal = planned, nCounter = generated */
     csMainModeRepetitionsInfo_t mModeRepetitions;     /* Main Mode Repetitions Info */
     csSubModeInsertionInfo_t    subModeInsertion;     /* Submode insertions info */
     uint16_t                    mMStepsRemain;        /* Number of main mode steps remain to be done. When this reaches 0, the procedure ends. */
@@ -666,9 +927,8 @@ typedef struct
 
 typedef struct
 {
-    csConfigurationSet_t configSet;                  /* CS config */
-    csProcedureEnable_t procedureEnableData;         /* Procedure Enable */
-    csChanInfo_t filteredChanIdx;                    /* Channel Index Array */
+    csConfigurationSet_t configSet;       /* CS config */
+    csProcedureParams_t  procedureParams; /* Host procedure params — persistent across procedures */
 } llCsConfig_t;
 
 typedef struct
@@ -684,17 +944,14 @@ typedef struct
 typedef struct
 {
     drbgParams_t csDrbgParams;                                      /* CS DRBG Parameters */
-    uint8 completedProcedures;                                      /* Bitmap of completed procedures @ref csProcedures_e */
-    uint8 activeCsCtrlProcedure;                                    /* Active CS Ctrl Procedure  @ref csProcedures_e */
-    uint8 currentConfigId;                                          /* Current Config ID */
-    csFaeTbl_t* peerFaeTbl;                                         /* Peer FAE table */
+    uint8_t completedProcedures;                                    /* Bitmap of completed procedures @ref csProcedures_e */
+    uint8_t activeCsCtrlProcedure;                                  /* Active CS Ctrl Procedure  @ref csProcedures_e */
     llCsCapabilities_t peerCapabilities;                            /* Peer capabilities */
     csDefaultSettings_t defaultSettings;                            /* CS Default Settings */
-    csProcedureInfo_t procedureInfo;                                /* Procedure Info */
-    csProcRepetitions_t procedureRepetitionsInfo;                   /* Procedure Repetitions Info */
-    csProcedureAntennasInfo_t antennasInfo;                         /* Antennas Info */
-    llCsConfig_t config[CS_MAX_NUM_CONFIG_IDS];                     /* CS Config */
+    llCsConfig_t hostConfig[CS_MAX_NUM_CONFIG_IDS];                 /* CS host-configured params (config set + procedure params) — read-only during procedures */
+    csConfigurationSet_t* llCsPendingConfigReqCtrlSet;              /* CS Config Request Control Packet structure per connection */
     llCsChannelMapClassification_t peerChannelMapClassification;    /* Channel Map Classification */
+    csFaeTbl_t* peerFaeTbl;                                         /* Peer FAE table */
 } llCs_t;
 
 /*******************************************************************************
@@ -705,23 +962,29 @@ typedef struct
  * @fn          llCsCheckConnection
  *
  * @brief       Does basic validation for parameters that are checked
- * repetetively in multiple APIs.
- * This checks if the connection Handle is valid and active.
+ *              repetitively in multiple APIs.
+ *              This checks that the connection exists, is active and encrypted,
+ *              that CS is supported on it and that the peer supports
+ *              LL_REJECT_EXT_IND (required of any CS device).
  *
  * @design      BLE_LOKI-506
  * input parameters
  *
- * @param       connId - connection handle
+ * @param       connPtr - pointer to the connection state
  *
  * output parameters
  *
  * @param       None.
  *
- * @return      Status
- *              LL_STATUS_ERROR_BAD_PARAMETER if the connection handle is invalid
- *              LL_STATUS_ERROR_INACTIVE_CONNECTION if the connection is inactive
- *              LL_STATUS_ERROR_FEATURE_NOT_SUPPORTED is CS is not supported for
- *                                                    this connection
+ * @return      CS_STATUS_SUCCESS if all the checks passed
+ *              CS_STATUS_UNEXPECTED_PARAMETER if connPtr is NULL
+ *              CS_STATUS_INACTIVE_CONNECTION if the connection is inactive
+ *              CS_STATUS_INSUFFICIENT_SECURITY if the connection is not
+ *                                              encrypted
+ *              CS_STATUS_FEATURE_NOT_SUPPORTED if CS is not supported for
+ *                                              this connection
+ *              CS_STATUS_COMMAND_DISALLOWED if the peer does not support
+ *                                           LL_REJECT_EXT_IND
  */
 csStatus_e llCsCheckConnection(llConnState_t* connPtr);
 
@@ -907,7 +1170,7 @@ csStatus_e llCsConfigIdCheck(uint16 connId, uint8 configId);
  *
  * @return      chCount                 - amount of valid channels
  */
-uint8 llCsNumOnBit(uint8* pBitMapArray, uint8 amountOfBytesInMapArray);
+uint8 llCsNumOnBit(const uint8* pBitMapArray, const uint8 amountOfBytesInMapArray);
 
 /*******************************************************************************
  * @fn          llCsMapAntennaIndex
@@ -1148,16 +1411,17 @@ csStatus_e llCsCheckChannelMap( csChm_t chanMap1, csChm_t chanMap2 );
  *
  * input parameters
  *
- * @param       csReq - Pointer to LL_CS_REQ
- * @param       connPtr - Connection Pointer
+ * @param       connPtr  - Connection Pointer
+ * @param       configId - CS configuration ID
+ * @param       pEnable  - Pointer to procedure data to validate
  *
  * output parameters
  *
  * @param       None
  *
- * @return      STATUS - Success if the procedure parameters are valid, Fail otherwise
+ * @return      CS_STATUS_SUCCESS if the procedure parameters are valid, error otherwise
  * */
-csStatus_e llCsCheckProcedureEnableParams(const csProcedureEnable_t* csReq, const llConnState_t* connPtr);
+csStatus_e llCsCheckProcedureEnableParams(const llConnState_t *connPtr, uint8_t configId, const csEnableProcedureCtrlData_t *pEnable);
 
 /*******************************************************************************
  * @fn          llCsSubeventsPerEvent
@@ -1374,5 +1638,98 @@ void llCsSetConfigReqtTiming(csConfigurationSet_t* pConfigSet,
  * @return      None
  */
 void llCsSetConfigReqtSubModeInsertionRange(csConfigurationSet_t* pConfigSet, uint8 numStepsMin, uint8 numStepsMax);
+
+/*******************************************************************************
+ * @fn          csConfig_ParsePDU
+ *
+ * @brief       Parse a CS_CONFIG_REQ PDU payload into an unpacked
+ *              csConfigurationSet_t.  This is the sole entry point for
+ *              air-received configuration data; it replaces the previous
+ *              direct cast of the PDU buffer to csConfigurationSet_t*.
+ *
+ * input parameters
+ *
+ * @param pDst  - Output: pointer to csConfigurationSet_t to populate.
+ * @param pBuf  - Input:  27-byte PDU payload (wire layout = csConfigPdu_t).
+ *
+ * output parameters
+ *
+ * @return      None
+ */
+void csConfig_ParsePDU(csConfigurationSet_t *pDst, const uint8 *pBuf);
+
+/*******************************************************************************
+ * @fn          csConfig_SerializePDU
+ *
+ * @brief       Serialize a csConfigurationSet_t into a CS_CONFIG_REQ PDU
+ *              payload.  This is the sole exit point for configuration data
+ *              going over the air; it replaces the previous direct memcpy of
+ *              csConfigurationSet_t to the PDU buffer.
+ *
+ * input parameters
+ *
+ * @param pBuf  - Output: 27-byte PDU payload buffer to fill.
+ * @param pSrc  - Input:  pointer to csConfigurationSet_t from DB.
+ *
+ * output parameters
+ *
+ * @return      None
+ */
+void csConfig_SerializePDU(uint8 *pBuf, const csConfigurationSet_t *pSrc);
+
+/*******************************************************************************
+ * @fn          llCsCapab_ParsePDU
+ *
+ * @brief       Parse a CS_CAPABILITIES_REQ/RSP PDU payload into an unpacked
+ *              llCsCapabilities_t.  This is the sole entry point for
+ *              air-received capabilities data; it replaces the previous
+ *              direct cast of the PDU buffer to llCsCapabilities_t*.
+ *
+ * input parameters
+ *
+ * @param pDst             - Output: pointer to llCsCapabilities_t to populate.
+ * @param pBuf             - Input:  PDU payload (wire layout = llCsCapabPdu_t).
+ * @param csEnhancementsV2 - TRUE to also parse v2 tail bytes 25-30 (T_IP2_IPT_Capability,
+ *                           T_SW_IPT, RTT_2M_*).
+ *
+ * output parameters
+ *
+ * @return      None
+ */
+void llCsCapab_ParsePDU(llCsCapabilities_t *pDst, const uint8 *pBuf, bool csEnhancementsV2);
+
+/*******************************************************************************
+ * @fn          llCsCapab_SerializePDU
+ *
+ * @brief       Serialize a llCsCapabilities_t into a CS_CAPABILITIES_REQ/RSP
+ *              PDU payload.  This is the sole exit point for capabilities data
+ *              going over the air; it replaces the previous direct memcpy of
+ *              llCsCapabilities_t to the PDU buffer.
+ *
+ * input parameters
+ *
+ * @param pBuf             - Output: PDU payload buffer; must be at least CS_CAPAB_PDU_LEN_V2 bytes.
+ * @param pSrc             - Input:  pointer to llCsCapabilities_t from DB.
+ * @param csEnhancementsV2 - TRUE to include v2 fields and set ipt bit; FALSE for v1-only output.
+ *
+ * output parameters
+ *
+ * @return      Actual payload bytes written: CS_CAPAB_PDU_LEN_V2 if csEnhancementsV2, else CS_CAPAB_PDU_LEN_V1.
+ */
+uint8_t llCsCapab_SerializePDU(uint8 *pBuf, const llCsCapabilities_t *pSrc, bool csEnhancementsV2);
+
+/*******************************************************************************
+ * @fn          llCSHasNoFunctionPreventingPending
+ *
+ * @brief       This function check if this connection has an instant in progress
+ *              (this excludes Channel Sounding)
+ * input parameters
+ *
+ * @param       connPtr - Connection pointer
+ *
+ * output parameters
+ *
+ * @return FALSE if there isn't a control procedure active else TRUE.
+ */uint8 llCSHasNoFunctionPreventingPending(llConnState_t *connPtr);
 
 #endif // LL_CS_COMMON_H

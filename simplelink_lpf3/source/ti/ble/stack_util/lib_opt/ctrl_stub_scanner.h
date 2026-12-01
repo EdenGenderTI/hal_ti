@@ -79,6 +79,7 @@
 #ifndef CTRL_SCANNER_H_
 #define CTRL_SCANNER_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_common.h"
 #include "ti/ble/controller/ll/ll_scheduler.h"
 #include "ti/ble/controller/ll/ll_ae.h"
@@ -107,29 +108,56 @@ extern void llCmdScanStartedEventHandle(void);
 extern void HCI_InitScanCallbacks(void);
 extern hciStatus_t hciCmdParserLegacyScanner(uint8_t* pData, uint16_t cmdOpCode);
 extern hciStatus_t hciCmdParserScanner(uint8_t* pData, uint16_t cmdOpCode);
+extern uint8_t llIsScanWindowActive(uint32_t time);
+extern void llScanSetTaskAnchorScanWindow(uint32_t absStartTime);
+extern void llScanSetRclScanWindow(uint32_t absStartTime);
 
 
-// Wrapper functions for the feature implementations
-void OPT_llProcessScanTimeout(void);
-void OPT_llSetTaskScan(uint8_t startType, taskInfo_t* nextSecTask, void* nextSecCommand, void* nextConnCmd);
-taskInfo_t* OPT_llSelectTaskScan(uint8_t secTaskID, uint32_t timeGap);
-void OPT_llHandleScanRxEntry(RCL_Buffer_DataEntry* pDataEntry);
-void OPT_llExtScan_PostProcess(void);
-void OPT_LL_rclScanRxEntryDone(void);
-uint8_t OPT_llChackScannerUseAcceptList(void);
-uint8_t OPT_llCheckScanHealth(uint32_t* currentTime, volatile uint32_t* scanTime);
-llStatus_t OPT_llAllocExtScanInfo(void);
-void OPT_LL_DisableScanning(void);
-uint8_t OPT_LL_EXT_ValidateScanTaskType(uint8_t taskType, uint16_t taskHandle, llPeriodicScanSet_t** pPeriodicScan);
-void OPT_LL_EXT_SetQOSParameters_scan(uint8_t taskType, uint32_t paramVal, llPeriodicScanSet_t* pPeriodicScan);
-uint8_t OPT_llCheckScanPriority(uint16_t taskID, uint8_t connPriority);
-uint8_t OPT_LL_IsScannerWithRandomAddress(void);
-void OPT_llUpdateScannSecTaskTimeGap(uint32_t* timeGap);
-void OPT_llAdjustScanStartTimeForConnWindow(taskInfo_t* secTask, llConnState_t* nextConnPtr, RCL_Command* secCmd, uint32_t* timeGap, uint32_t curTime);
-void OPT_llStopCurrentScan(void);
-void OPT_llCmdScanStartedEventHandle(void);
-void OPT_HCI_InitScanCallbacks(void);
-hciStatus_t OPT_hciCmdParserLegacyScanner(uint8_t* pData, uint16_t cmdOpCode);
-hciStatus_t OPT_hciCmdParserScanner(uint8_t* pData, uint16_t cmdOpCode);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_scanner.c), which defines CTRL_STUB_SCANNER_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_scanner.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_SCANNER_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK void OPT_llProcessScanTimeout(void);
+OPT_WEAK void OPT_llSetTaskScan(uint8_t startType, taskInfo_t* nextSecTask, void* nextSecCommand, void* nextConnCmd);
+OPT_WEAK taskInfo_t* OPT_llSelectTaskScan(uint8_t secTaskID, uint32_t timeGap);
+OPT_WEAK void OPT_llHandleScanRxEntry(RCL_Buffer_DataEntry* pDataEntry);
+OPT_WEAK void OPT_llExtScan_PostProcess(void);
+OPT_WEAK void OPT_LL_rclScanRxEntryDone(void);
+OPT_WEAK uint8_t OPT_llChackScannerUseAcceptList(void);
+OPT_WEAK uint8_t OPT_llCheckScanHealth(uint32_t* currentTime, volatile uint32_t* scanTime);
+OPT_WEAK llStatus_t OPT_llAllocExtScanInfo(void);
+OPT_WEAK void OPT_LL_DisableScanning(void);
+OPT_WEAK uint8_t OPT_LL_EXT_ValidateScanTaskType(uint8_t taskType, uint16_t taskHandle, llPeriodicScanSet_t** pPeriodicScan);
+OPT_WEAK void OPT_LL_EXT_SetQOSParameters_scan(uint8_t taskType, uint32_t paramVal, llPeriodicScanSet_t* pPeriodicScan);
+OPT_WEAK uint8_t OPT_llCheckScanPriority(uint16_t taskID, uint8_t connPriority);
+OPT_WEAK uint8_t OPT_LL_IsScannerWithRandomAddress(void);
+OPT_WEAK void OPT_llUpdateScannSecTaskTimeGap(uint32_t* timeGap);
+OPT_WEAK void OPT_llAdjustScanStartTimeForConnWindow(taskInfo_t* secTask, llConnState_t* nextConnPtr, RCL_Command* secCmd, uint32_t* timeGap, uint32_t curTime);
+OPT_WEAK void OPT_llStopCurrentScan(void);
+OPT_WEAK void OPT_llCmdScanStartedEventHandle(void);
+OPT_WEAK void OPT_HCI_InitScanCallbacks(void);
+OPT_WEAK hciStatus_t OPT_hciCmdParserLegacyScanner(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK hciStatus_t OPT_hciCmdParserScanner(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK uint8_t OPT_llIsScanWindowActive(uint32_t time);
+OPT_WEAK void OPT_llScanSetTaskAnchorScanWindow(uint32_t absStartTime);
+OPT_WEAK void OPT_llScanSetRclScanWindow(uint32_t absStartTime);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_SCANNER_H_ */

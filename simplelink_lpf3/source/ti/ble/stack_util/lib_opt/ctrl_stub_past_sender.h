@@ -79,6 +79,7 @@
 #ifndef CTRL_PAST_SENDER_H_
 #define CTRL_PAST_SENDER_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_padv_sync_transfer_sender.h"
 #include "ti/ble/controller/ll/ll.h"
 
@@ -94,15 +95,36 @@ extern void LL_PAST_S_SetupCtrlPkt(const llConnState_t * connPtr, uint8_t ctrlPk
 extern uint8_t LL_PAST_S_ProcessCtrlPacketProcedure(llConnState_t * connPtr, uint8_t ctrlPktType);
 
 
-// Wrapper functions for the feature implementations
-uint8_t OPT_LE_PAdvSetInfoTransfer(uint16_t connHandle, uint16_t serviceData, uint8_t advHandle);
-uint8_t OPT_LE_PAdvSyncTransfer(uint16_t connHandle, uint16_t serviceData, uint16_t syncHandle);
-void OPT_LL_PAST_S_DynamicFree(void);
-uint8_t OPT_LL_PAST_S_Init(void);
-bool OPT_LL_PAST_S_IsEnable(void);
-void OPT_LL_PAST_S_SetFeatureBit(void);
-void OPT_LL_PAST_S_ResetConnParams(uint16_t connHandle);
-void OPT_LL_PAST_S_SetupCtrlPkt(const llConnState_t * connPtr, uint8_t ctrlPktType, uint8_t * pCtrlPktPayload);
-uint8_t OPT_LL_PAST_S_ProcessCtrlPacketProcedure(llConnState_t * connPtr, uint8_t ctrlPktType);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_past_sender.c), which defines CTRL_STUB_PAST_SENDER_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_past_sender.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_PAST_SENDER_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK uint8_t OPT_LE_PAdvSetInfoTransfer(uint16_t connHandle, uint16_t serviceData, uint8_t advHandle);
+OPT_WEAK uint8_t OPT_LE_PAdvSyncTransfer(uint16_t connHandle, uint16_t serviceData, uint16_t syncHandle);
+OPT_WEAK void OPT_LL_PAST_S_DynamicFree(void);
+OPT_WEAK uint8_t OPT_LL_PAST_S_Init(void);
+OPT_WEAK bool OPT_LL_PAST_S_IsEnable(void);
+OPT_WEAK void OPT_LL_PAST_S_SetFeatureBit(void);
+OPT_WEAK void OPT_LL_PAST_S_ResetConnParams(uint16_t connHandle);
+OPT_WEAK void OPT_LL_PAST_S_SetupCtrlPkt(const llConnState_t * connPtr, uint8_t ctrlPktType, uint8_t * pCtrlPktPayload);
+OPT_WEAK uint8_t OPT_LL_PAST_S_ProcessCtrlPacketProcedure(llConnState_t * connPtr, uint8_t ctrlPktType);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_PAST_SENDER_H_ */

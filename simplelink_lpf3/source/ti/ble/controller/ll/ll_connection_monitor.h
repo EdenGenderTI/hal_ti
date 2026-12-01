@@ -90,8 +90,21 @@
 #define CM_INVALID_DATA_SIZE               0U
 #define CM_EMPTY_PACKET_OCTETS             0U
 #define CM_INVALID_ACCESS_ADDR             0xFFFFFFFFU
-#define CM_DEFAULT_ADJUSTMENTS_EVT_TRIES   4
+#define CM_DEFAULT_ADJUSTMENTS_EVT_TRIES   2
 #define CM_INVALID_PKT_PHY                 0xFFU
+
+#define CM_ADJUSTMENT_DRIFT_TOLERANCE_FLOOR_EVENTS   6     //! Minimum tolerance when there are no active siblings to size against
+#define CM_ADJUSTMENT_DRIFT_TOLERANCE_MARGIN_EVENTS  2     //! Extra slack per sibling beyond its starvation-guard backstop before a miss streak is treated as real drift
+#define CM_ADJUSTMENT_MAX_UNRELIABLE_FIRST_PKT_REJECTS 4   //! Consecutive first packets rejected as not-central, with an unreliable anchor, before the next one is accepted blindly (timing can no longer tell the roles apart, and rejecting forever would never re-anchor)
+#define CM_ADJUSTMENT_YIELD_EVENTS         2               //! Number of events to yield priority so another CM connection can complete a both-valid event
+#define CM_SILENT_YIELD_EVENTS             3               //! Consecutive served events with no packet heard before a CM link yields collisions to CM links that are hearing packets
+#define CM_STARVATION_SERVICE_THRESHOLD    4               //! Consecutive events serviced on other CM connections before this connection is considered starved
+
+#define NO_RXTIMEOUT               0
+#define RXTIMEOUT_1M               20
+#define RXTIMEOUT_2M               10
+#define RXTIMEOUT_CODED_2S         40
+#define RXTIMEOUT_CODED_8S         160
 
 
 /*******************************************************************************
@@ -167,13 +180,15 @@ typedef struct
   uint8_t                rxEntryNum;                  //! The number of the current packets recived in the RX window
   uint8_t                adjustEvtNum;                //! The number of events left to create adjusment to the connection
   uint8_t                syncAttemptsLeft;            //! The number of attempts left trying to find the first packet before stopping the session,
+  uint8_t                unreliableFirstPktRejects;   //! Consecutive first packets after an adjustment rejected as not-central while the anchor was unreliable
   // Flags
   uint8_t                isCentralPktValid:1;         //! Flag that indicates if the central packet is valid
   uint8_t                isPeripheralPktValid:1;      //! Flag that indicates if the peripheral packet is valid
   uint8_t                firstAdjustmentPkt:1;        //! Flag that indicates if the first packet after an adjustment
+  uint8_t                anchorStale:1;               //! Flag that indicates the last central timestamp can not be used as a reference for the first packet after the adjustment (forced re-adjustment)
   uint8_t                startEvtSent:1;              //! Flag that indicates if the start event was sent to the registered callback
   uint8_t                addedOverheadFlag:1;         //! Flag that indicates if the overhead was added to the connection RX window.
-  uint8_t                pad:2;                       //! Padding, reserved for future use.
+  uint8_t                peripheralOnlyPkt:1;         //! Flag that indicates that only the peripheral packet was heard this event (ACTIVE). It proves the link is alive but is never used as an anchor.
   // End of flags
   llCmState_e            state;                       //! The current state of the connection monitor @ref llCmState_e
   llConnState_t          *pllConn;
@@ -457,6 +472,19 @@ void llCm_TaskEnd( void );
  *
  * @return      true if adjustment is needed, false otherwise.
  */
-bool llCmCheckIfAdjustmentNeeded( llConnState_t *connPtr, bool force );
+bool llCmSwitchToAdjustmentIfNeeded( llConnState_t *connPtr, bool force );
+
+/*******************************************************************************
+ * @fn          llCmSelectSilent
+ *
+ * @brief       Collision arbitration between two CM links: a link silent for
+ *              CM_SILENT_YIELD_EVENTS served events yields to one hearing packets.
+ *
+ * @param       connId1 - first connection id
+ * @param       connId2 - second connection id
+ *
+ * @return      The winning connection id, or LL_INVALID_CONNECTION_ID if undecided.
+ */
+uint16_t llCmSelectSilent( uint16_t connId1, uint16_t connId2 );
 
 #endif /* LL_CONNECTION_MONITOR_H */

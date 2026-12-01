@@ -84,6 +84,7 @@ extern "C"
  * INCLUDES
  ******************************************************************************/
 #include "ti/ble/controller/ll/ll_ae.h"
+#include "ti/ble/controller/ll/ll_padv_advertiser.h"
 
 /*******************************************************************************
  * MACROS
@@ -94,9 +95,9 @@ extern "C"
  ******************************************************************************/
 
 // Invalid advertising handle for TSA
-#define LL_TS_TSA_INVALID_ADV_HANDLE          0xFF
+#define LL_TS_TSA_INVALID_ADV_HANDLE          0xFFU
 // Invalid sync handle for TSO
-#define LL_TS_TSO_INVALID_SYNC_HANDLE         0xFFFF
+#define LL_TS_TSO_INVALID_SYNC_HANDLE         0xFFFFU
 
 // Size of time sync data in periodic advertising (4 bytes for uint32_t time value)
 #define LL_PADV_TS_DATA_SIZE                  4   
@@ -104,6 +105,16 @@ extern "C"
 /*******************************************************************************
  * TYPEDEFS
  ******************************************************************************/
+
+// Source of the shared clock
+typedef enum
+{
+  LL_TS_SRC_NONE = 0,             // Time sync is disabled
+  LL_TS_SRC_TSA,                  // The device advertises the shared clock, LL_TS_start handle is the advHandle
+  LL_TS_SRC_TSO,                  // The device follows a periodic advertiser, LL_TS_start handle is the syncHandle
+  LL_TS_SRC_EXTERNAL_SOURCE,      // The shared clock is the local clock and is distributed by other means (e.g. CAN), no handle is used
+  LL_TS_SRC_EXTERNAL_LISTENER     // The offset is pushed by the application via LL_TS_sync, no handle is used
+} llTsSource_t;
 
 /*******************************************************************************
  * GLOBAL VARIABLES
@@ -113,24 +124,143 @@ extern "C"
  * FUNCTIONS
  ******************************************************************************/
 
-/*******************************************************************************
- * @fn          LL_TS_startTSO
+/*************************************************************
+ * @fn          LL_TS_isEnabled
  *
- * @brief       Start the TSO side of time sync by applying the syncHandle
+ * @brief       Check if time sync is enabled.
  *
- * @param       syncHandle - Sync handle to receive events for (0xFFFF for all)
+ * input parameters
  *
- * @return      None
+ * @param       none.
+ *
+ *
+ * @return      UTRUE if time sync is enabled,
+ *              UFALSE otherwise.
  */
-void LL_TS_startTSO( uint16_t syncHandle );
+llStatus_t LL_TS_isEnabled( void );
+
+/*******************************************************************************
+ * @fn          LL_TS_getSharedClock
+ *
+ * @brief       Get the current shared (TSA) clock value.
+ *
+ * input parameters
+ *
+ * @param       None.
+ *
+ * output parameters
+ *
+ * @param       sharedClockOut - Pointer to store the current shared clock value, in RAT ticks.
+ *
+ * @return      USUCCESS if the shared clock value was successfully retrieved, UFAILURE otherwise.
+ */
+llStatus_t LL_TS_getSharedClock( uint32_t* sharedClockOut );
+
+/*******************************************************************************
+ * @fn          LL_TS_getTimeDelta
+ *
+ * @brief       Get the absolute time since or to timeStampInRAT, in the shared clock
+ *              domain in microseconds.
+ *
+ * input parameters
+ *
+ * @param       timeStampInRAT - Reference time to measure from or to, in RAT ticks.
+ *
+ * output parameters
+ *
+ * @param       deltaOut - Pointer to store the calculated absolute time delta in microseconds.
+ *
+ *
+ * @return      LL_STATUS_SUCCESS if the time delta was successfully calculated, error code otherwise.
+ * 
+ * @note        The time delta is assumed to be < (LL_MAX_32BIT_TIME / 2) - 8.5~ minutes.
+ *
+ */
+llStatus_t LL_TS_getTimeDelta( uint32_t timeStampInRAT, uint32_t* deltaOut );
+
+/*******************************************************************************
+ * @fn          LL_TS_isTimePast
+ *
+ * @brief       Check if the given timeStampInRAT is in the past relative to the current shared clock.
+ *
+ * input parameters
+ *
+ * @param       timeStampInRAT - Reference time to measure, in RAT ticks.
+ *
+ * output parameters
+ *
+ * @param       None.
+
+ * @return      true if the given timeStampInRAT is in the past relative to the shared clock
+                false otherwise.
+ *
+ */
+bool LL_TS_isTimePast( uint32_t timeStampInRAT );
+
+/*******************************************************************************
+ * @fn          LL_TS_sync
+ *
+ * @brief       Set the offset between the shared clock and the local clock,
+ *              overriding the value stored in llTsDb. The shared clock
+ *              returned by LL_TS_getSharedClock is the local RAT time plus
+ *              this offset.
+ *
+ * input parameters
+ *
+ * @param       offset - Offset between the shared clock and the local clock,
+ *                       in RAT ticks.
+ *
+ * output parameters
+ *
+ * @param       None.
+ *
+ * @return      LL_STATUS_SUCCESS if the offset was set,
+ *              LL_STATUS_ERROR_INVALID_PARAMS if time sync was not started
+ *              as an external follower (LL_TS_start with LL_TS_SRC_EXTERNAL_LISTENER).
+ */
+llStatus_t LL_TS_sync( uint32_t offset );
+
+/*******************************************************************************
+ * @fn          LL_TS_start
+ *
+ * @brief       Start time sync with the given source of the shared clock.
+ *              Time sync must not be already started (see LL_TS_stop).
+ *
+ *              LL_TS_SRC_TSA      - the shared clock is the local clock, the
+ *                                   time is sent in the periodic adv set
+ *                                   identified by handle (advHandle).
+ *              LL_TS_SRC_TSO      - the shared clock follows the periodic adv
+ *                                   received on handle (syncHandle).
+ *              LL_TS_SRC_EXTERNAL_SOURCE
+ *                                 - the shared clock is the local clock, like
+ *                                   TSA but without a periodic adv set. The
+ *                                   application distributes it by other
+ *                                   means. handle is ignored.
+ *              LL_TS_SRC_EXTERNAL_LISTENER
+ *                                 - the shared clock is set by the application
+ *                                   via LL_TS_sync, handle is ignored. The
+ *                                   shared clock is not available until the
+ *                                   first LL_TS_sync.
+ *
+ * input parameters
+ *
+ * @param       source - Source of the shared clock.
+ * @param       handle - advHandle for TSA, syncHandle for TSO, ignored otherwise.
+ *
+ * @return      LL_STATUS_SUCCESS if the operation was successful,
+ *              LL_STATUS_ERROR_INVALID_PARAMS if time sync is already started
+ *              or the source/handle is invalid, error code otherwise.
+ */
+llStatus_t LL_TS_start( llTsSource_t source, uint16_t handle );
 
 /*******************************************************************************
  * @fn          LL_TS_calcPadvTimeDiff
  *
  * @brief       Calculate the time difference between the timestamp embedded
  *              in the first 4 bytes of pPkt and the given timeStamp, then
- *              store the result back in pPkt. The packet length must be at
- *              least 4 bytes to contain valid time sync data.
+ *              store the result internally in RAT ticks for later retrieval
+ *              via LL_TS_getSharedClock/LL_TS_getTimeDelta. The packet length
+ *              must be at least 4 bytes to contain valid time sync data.
  *
  * input parameters
  *
@@ -145,22 +275,19 @@ void LL_TS_startTSO( uint16_t syncHandle );
  *
  * @return      None.
  */
-void LL_TS_calcPadvTimeDiff( uint32_t timeStamp, uint16_t syncHandle, uint8_t* pPkt, uint16_t pktLen );
+void LL_TS_calcPadvTimeDiff( uint32_t timeStamp, uint16_t syncHandle, const uint8_t* pPkt, uint16_t pktLen );
 
 /*******************************************************************************
- * TSA (Time Sync Advertiser) Functions
- ******************************************************************************/
-
-/*******************************************************************************
- * @fn          LL_TS_startTSA
+ * @fn          LL_TS_handlePeriodicAdvSyncLost
  *
- * @brief       Enable time sync for a specific periodic advertising handle.
- *              When enabled, the absStartTime will be included in the periodic
- *              advertising data.
+ * @brief       Notify time sync that a periodic advertising sync was lost.
+ *              If time sync runs as TSO on the given syncHandle, the shared
+ *              clock is invalidated (LL_TS_getSharedClock fails) until the
+ *              next periodic adv is received. Otherwise this is a no-op.
  *
  * input parameters
  *
- * @param       advHandle - Advertising handle to enable time sync for.
+ * @param       syncHandle - Sync handle of the lost periodic advertising sync.
  *
  * output parameters
  *
@@ -168,25 +295,7 @@ void LL_TS_calcPadvTimeDiff( uint32_t timeStamp, uint16_t syncHandle, uint8_t* p
  *
  * @return      None.
  */
-void LL_TS_startTSA( uint8_t advHandle );
-
-/*************************************************************
- * @fn          LL_TS_isEnabled
- *
- * @brief       Check if time sync is enabled for a specific advertising handle.
- *
- * input parameters
- *
- * @param       advHandle - Advertising handle to check.
- *
- * output parameters
- *
- * @param       None.
- *
- * @return      TRUE if time sync is enabled for the specified handle,
- *              FALSE otherwise.
- */
-uint8_t LL_TS_isEnabled( uint8_t advHandle );
+void LL_TS_handlePeriodicAdvSyncLost( uint16_t syncHandle );
 
 /*******************************************************************************
  * @fn          LL_TS_prepareTimeSyncPacket
@@ -213,15 +322,20 @@ void LL_TS_prepareTimeSyncPacket( uint8_t advHandle, comExtPktFormat_t *pComPkt 
  * @fn          LL_TS_insertTimeSyncData
  *
  * @brief       Insert the time sync data into an already-built TX packet.
- *              This writes the absStartTime into the advData section of the
- *              packet. Should be called after the packet is built and before
- *              transmission (e.g., missed events case, or just before TX).
+ *              This writes the actual over-the-air start time into the advData
+ *              section of the AUX_SYNC_IND packet. The commanded start time
+ *              (pPeriodicAdv->startTime) is corrected by the RCL start-time
+ *              delay (PLL lock + ramp + sync overhead) so the transmitted
+ *              timestamp reflects when the first bit actually leaves the
+ *              antenna, not when the command was scheduled. Should be called
+ *              after the packet is built and before transmission (e.g., missed
+ *              events case, or just before TX).
  *
  * input parameters
  *
- * @param       advHandle    - Advertising handle.
- * @param       absStartTime - Absolute start time (SYSTIM units, 0.25 us steps).
- * @param       pPkt         - Pointer to the aePacket (TX buffer).
+ * @param       pPeriodicAdv - Periodic advertising set. The handle, commanded
+ *                             start time, RCL command, and TX buffer are all
+ *                             derived from it.
  *
  * output parameters
  *
@@ -229,7 +343,18 @@ void LL_TS_prepareTimeSyncPacket( uint8_t advHandle, comExtPktFormat_t *pComPkt 
  *
  * @return      None.
  */
-void LL_TS_insertTimeSyncData( uint8_t advHandle, uint32_t absStartTime, aePacket *pPkt );
+void LL_TS_insertTimeSyncData( const llPeriodicAdvSet_t *pPeriodicAdv );
+
+/*******************************************************************************
+ * @fn          LL_TS_stop
+ *
+ * @brief       Stop the controller's time sync operation
+ *
+ * @param       None.
+ *
+ * @return      LL_STATUS_SUCCESS if the operation was successful, error code otherwise.
+ */
+llStatus_t LL_TS_stop( void );
 
 #ifdef __cplusplus
 }

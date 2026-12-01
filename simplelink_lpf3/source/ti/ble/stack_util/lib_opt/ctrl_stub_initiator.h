@@ -79,6 +79,7 @@
 #ifndef CTRL_INITIATOR_H_
 #define CTRL_INITIATOR_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_common.h"
 #include "ti/ble/controller/ll/ll_ble.h"
 #include "ti/ble/controller/ll/ll_scheduler.h"
@@ -120,38 +121,59 @@ extern uint8_t LL_PRIV_ValidatePeerAddress(uint8_t* peerAddr, uint8_t peerAddrTy
 extern hciStatus_t hciCmdParserLegacyInitiator(uint8_t* pData, uint16_t cmdOpCode);
 
 
-// Wrapper functions for the feature implementations
-void OPT_llProcessCentralConnectionCreated(uint8_t advHandle);
-void OPT_llProcessCentralControlPacket(llConnState_t* connPtr, uint8_t* pPkt);
-void OPT_llSetTaskInit(uint8_t startType, taskInfo_t* nextSecTask, void* nextSecCmd, void* nextConnCmd);
-void OPT_llSetTaskCentral(uint8_t connId, void* nextConnCmd);
-taskInfo_t* OPT_llSelectTaskInit(uint8_t secTaskID, uint32_t timeGap);
-llStatus_t OPT_LL_ChanMapUpdate(uint8_t* chanMap, uint16_t connID);
-void OPT_llCentral_TaskEnd(void);
-uint8_t OPT_llProcessCentralControlProcedures(llConnState_t* connPtr);
-void OPT_llExtInit_PostProcess(void);
-llStatus_t OPT_LL_CreateConnCancel(void);
-void OPT_LL_SetConnIdInExtInit(uint8_t connId);
-void OPT_llPostSetupCtrlPktCent(llConnState_t* connPtr, uint8_t ctrlPkt);
-hciStatus_t OPT_hciCmdParserInitiator(uint8_t* pData, uint16_t cmdOpCode);
-hciStatus_t OPT_hciCmdParserExtVendorSpecificInitiator(uint8_t* pData, uint16_t cmdOpCode);
-void OPT_LL_rclInitRxEntryDone(void);
-void OPT_llInit_TaskConnect(void);
-void OPT_llExtInit_ResolveConnRsp(void);
-void OPT_llBuildCtrlPktCent(llConnState_t* connPtr, uint8_t* pData, uint8_t ctrlPkt);
-uint8_t OPT_llIsInitPriorityValid(uint16_t taskID, uint8_t priority, uint8_t connPriority);
-llStatus_t OPT_llAllocExtInitInfo(void);
-void OPT_llSecTaskInitiatorHandle(taskInfo_t* secTask, RCL_Command* secCmd, llConnState_t* nextConnPtr, uint32_t* timeGap, uint32_t curTime);
-void OPT_llUpdateTimeGapForInitiator(uint32_t* timeGap);
-uint8_t OPT_llChackInitiatorUseAcceptList(void);
-uint8_t OPT_llCheckInitHealth(volatile uint32_t* initTime, volatile uint32_t* currentTime);
-uint8_t OPT_LL_IsInitiatingWithRandomAddress(void);
-void OPT_LL_UpdateInitiatorInfoScanValue(uint16_t scaInPPM);
-void OPT_LL_DisableScanningForInitiator(void);
-uint8_t OPT_LL_validateChannelMap(uint8_t* chanMap);
-RCL_Callback OPT_LL_GetRfCentralCallback(void);
-void OPT_LL_InitiatorReadSupportedStates(uint8_t* states);
-uint8_t OPT_LL_PRIV_ValidatePeerAddress(uint8_t* peerAddr, uint8_t peerAddrType, uint8_t peerRLIndex);
-hciStatus_t OPT_hciCmdParserLegacyInitiator(uint8_t* pData, uint16_t cmdOpCode);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_initiator.c), which defines CTRL_STUB_INITIATOR_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_initiator.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_INITIATOR_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK void OPT_llProcessCentralConnectionCreated(uint8_t advHandle);
+OPT_WEAK void OPT_llProcessCentralControlPacket(llConnState_t* connPtr, uint8_t* pPkt);
+OPT_WEAK void OPT_llSetTaskInit(uint8_t startType, taskInfo_t* nextSecTask, void* nextSecCmd, void* nextConnCmd);
+OPT_WEAK void OPT_llSetTaskCentral(uint8_t connId, void* nextConnCmd);
+OPT_WEAK taskInfo_t* OPT_llSelectTaskInit(uint8_t secTaskID, uint32_t timeGap);
+OPT_WEAK llStatus_t OPT_LL_ChanMapUpdate(uint8_t* chanMap, uint16_t connID);
+OPT_WEAK void OPT_llCentral_TaskEnd(void);
+OPT_WEAK uint8_t OPT_llProcessCentralControlProcedures(llConnState_t* connPtr);
+OPT_WEAK void OPT_llExtInit_PostProcess(void);
+OPT_WEAK llStatus_t OPT_LL_CreateConnCancel(void);
+OPT_WEAK void OPT_LL_SetConnIdInExtInit(uint8_t connId);
+OPT_WEAK void OPT_llPostSetupCtrlPktCent(llConnState_t* connPtr, uint8_t ctrlPkt);
+OPT_WEAK hciStatus_t OPT_hciCmdParserInitiator(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK hciStatus_t OPT_hciCmdParserExtVendorSpecificInitiator(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK void OPT_LL_rclInitRxEntryDone(void);
+OPT_WEAK void OPT_llInit_TaskConnect(void);
+OPT_WEAK void OPT_llExtInit_ResolveConnRsp(void);
+OPT_WEAK void OPT_llBuildCtrlPktCent(llConnState_t* connPtr, uint8_t* pData, uint8_t ctrlPkt);
+OPT_WEAK uint8_t OPT_llIsInitPriorityValid(uint16_t taskID, uint8_t priority, uint8_t connPriority);
+OPT_WEAK llStatus_t OPT_llAllocExtInitInfo(void);
+OPT_WEAK void OPT_llSecTaskInitiatorHandle(taskInfo_t* secTask, RCL_Command* secCmd, llConnState_t* nextConnPtr, uint32_t* timeGap, uint32_t curTime);
+OPT_WEAK void OPT_llUpdateTimeGapForInitiator(uint32_t* timeGap);
+OPT_WEAK uint8_t OPT_llChackInitiatorUseAcceptList(void);
+OPT_WEAK uint8_t OPT_llCheckInitHealth(volatile uint32_t* initTime, volatile uint32_t* currentTime);
+OPT_WEAK uint8_t OPT_LL_IsInitiatingWithRandomAddress(void);
+OPT_WEAK void OPT_LL_UpdateInitiatorInfoScanValue(uint16_t scaInPPM);
+OPT_WEAK void OPT_LL_DisableScanningForInitiator(void);
+OPT_WEAK uint8_t OPT_LL_validateChannelMap(uint8_t* chanMap);
+OPT_WEAK RCL_Callback OPT_LL_GetRfCentralCallback(void);
+OPT_WEAK void OPT_LL_InitiatorReadSupportedStates(uint8_t* states);
+OPT_WEAK uint8_t OPT_LL_PRIV_ValidatePeerAddress(uint8_t* peerAddr, uint8_t peerAddrType, uint8_t peerRLIndex);
+OPT_WEAK hciStatus_t OPT_hciCmdParserLegacyInitiator(uint8_t* pData, uint16_t cmdOpCode);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_INITIATOR_H_ */

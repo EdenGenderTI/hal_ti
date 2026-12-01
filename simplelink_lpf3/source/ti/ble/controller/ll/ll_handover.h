@@ -102,8 +102,12 @@
 #define INVALID_DATA_SIZE 0xFFFFFFFFU
 
 // The size of the controller's data (This buffer should be aligned so the following modules will get an aligned buffer)
-#define LL_HANDOVER_CONTROLLER_DATA_SIZE    (241U + 3U)
+#define LL_HANDOVER_CONTROLLER_DATA_SIZE    (241U + 3U + 12U)
 #define LL_HANDOVER_COMPONENT_HEADER_SIZE   4U
+
+// Tx burst (central only) ratio value cannot exceed 50%, since it opens the Tx window before AND after the connection event,
+// resulting in bursting window larger than 100% - overriding the next and previous connection intervals.
+#define LL_HANDOVER_TX_BURST_RATIO_MAX_VAL  50
 
 /*******************************************************************************
  * TYPEDEFS
@@ -156,8 +160,9 @@ typedef struct
   uint32_t txPktCount;                             // used for nonce formation during encryption
   uint32_t rxPktCount;                             // used for nonce formation during encryption
   /* Feature Set */
-  uint8_t  featureSet[ LL_MAX_FEATURE_SET_SIZE ];  // The combination (logical AND) of this device's feature set and the peer's device feature set // 8 Bytes
-  uint8_t  featureRspRcved;                        // indicates that the peer feature set was received (in Feature Request PDU)
+  uint8_t  featureSet[ LL_MAX_FEATURE_SET_SIZE ];         // The combination (logical AND) of this device's feature set and the peer's device feature set // 8 Bytes
+  uint8_t  featureRspRcved;                               // indicates that the peer feature set was received (in Feature Request PDU)
+  uint8_t  featureSetExt[ LL_MAX_FEATURE_EXT_SET_SIZE ];  // The combination (logical AND) of this device's extended feature set and the peer's device extended feature set // 10 Bytes
   /* Version Information */
   uint8_t peerInfoValid;                           // flag to indicate the peer's version information is valid
   uint8_t hostRequest;                             // flag to indicate the host has requested the peer's version information

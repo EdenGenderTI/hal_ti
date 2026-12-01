@@ -125,23 +125,25 @@ typedef enum
 {
   RSSI_MONITOR_LOW_THRESHOLD_PASS = 0x1,
   RSSI_MONITOR_HIGH_THRESHOLD_PASS = 0x2,
-  RSSI_MONITOR_BACK_TO_RANGE = 0x3
+  RSSI_MONITOR_IN_RANGE = 0x3
 } llRssiMonThresh_e;
 
 /*
 * @brief LL RSSI Monitor Callback
 *
 * @note
-* This callback will be triggered when an RSSI threshold is passed for each
-* new RSSI statistic calculated.
+* This callback is triggered whenever a connection's RSSI range state changes,
+* including on the first RSSI statistic calculated after the connection is established.
 *
+* @param handle     - llRssiMonCbHandle_t (rssi monitor callback handle)
 * @param threshPass - RSSI_MONITOR_HIGH_THRESHOLD_PASS if the high threshold passed
 *                   - RSSI_MONITOR_LOW_THRESHOLD_PASS if the low threshold passed
-* @param connHandle - llRssiMonCbHandle_t
+*                   - RSSI_MONITOR_IN_RANGE if the RSSI is within the thresholds
+* @param connHandle - Connection handle the notification refers to
 *
 * @return None
 */
-typedef void (*pfnRssiMonThreshCB_t)(llRssiMonCbHandle_t handle, llRssiMonThresh_e threshPass);
+typedef void (*pfnRssiMonThreshCB_t)(llRssiMonCbHandle_t handle, llRssiMonThresh_e threshPass, uint8_t connHandle);
 
 /*******************************************************************************
  * GLOBAL VARIABLES

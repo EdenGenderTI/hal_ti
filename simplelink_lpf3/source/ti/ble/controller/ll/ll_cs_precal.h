@@ -211,4 +211,24 @@ void llCsPrecal_postProcess(void);
  */
 void llCsPrecal_freeTask();
 
+/*******************************************************************************
+ * @fn          llCsPrecal_triggerIfRequired
+ *
+ * @brief       Trigger precal based on temperature changed
+ *              Reads the current temperature and compares it against the temperature
+ *              recorded at the last precal. If the temperature change exceeds
+ *              the threshold, it triggers the necessary precalibration actions.
+ * 
+ * input parameters
+ *
+ * @param       None
+ *
+ * output parameters
+ *
+ * @param       None
+ *
+ * @return      None
+ */
+void llCsPrecal_triggerIfRequired(void);
+
 #endif

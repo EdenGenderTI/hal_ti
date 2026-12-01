@@ -79,6 +79,7 @@
 #ifndef CTRL_POWER_CONTROL_H_
 #define CTRL_POWER_CONTROL_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_power_control.h"
 #include "ti/ble/controller/hci/hci.h"
 
@@ -105,30 +106,55 @@ extern hciStatus_t hci_ext_SendPowerControlRequestCmd(uint16_t connHandle, uint8
 extern hciStatus_t hci_le_SetTransmitPowerReportingEnableCmd(uint16_t connHandle, uint8_t localEnable, uint8_t remoteEnable);
 extern hciStatus_t hci_le_EnhancedReadTransmitPowerLevelCmd(uint16_t connHandle, uint8_t txPhy);
 extern hciStatus_t hci_le_ReadRemoteTransmitPowerLevelCmd(uint16_t connHandle, uint8_t txPhy);
+extern hciStatus_t hci_ext_SetPowerCtrlRangeCmd(int8_t minTxPower, int8_t maxTxPower);
+extern hciStatus_t hci_ext_GetPowerCtrlRangeCmd(int8_t* minTxPower, int8_t* maxTxPower);
 
 
-// Wrapper functions for the feature implementations
-void OPT_LL_PwrCtrl_Close(void);
-void OPT_LL_PwrCtrl_CloseConn(uint8_t connId);
-llStatus_t OPT_LL_PwrCtrl_Open(void);
-void OPT_LL_PwrCtrl_HandlePhyChangeEvent(llConnState_t* connPtr);
-llStatus_t OPT_LL_PwrCtrl_HandleProcedure(llConnState_t* connPtr, uint8_t ctrlPktType);
-void OPT_LL_PwrCtrl_SetupPwrCtrlPkt(const llConnState_t* connPtr, uint8_t ctrlPktType, uint8_t* pCtrlPktPayload);
-void OPT_LL_PwrCtrl_OpenConn(uint8_t connId);
-void OPT_LL_PwrCtrl_UpdatePwrLevelAllConn(void);
-llStatus_t OPT_LL_PwrCtrl_SetFeatureBit(void);
-void OPT_LL_PwrCtrl_HandleRxPackets(llConnState_t* connPtr, const uint8_t* pCtrlPktPayload, uint8_t opcode);
-llStatus_t OPT_LL_PwrCtrl_ReadRemoteTransPwrLevelCmd(uint16_t connHandle, uint8_t txPhy);
-llStatus_t OPT_LL_PwrCtrl_EnhancedReadTransPwrLevelCmd(uint16_t connHandle, uint8_t txPhy, int8_t* pCurrentTxPower, int8_t* pMaxTxPower);
-llStatus_t OPT_LL_PwrCtrl_SetTransPwrRptEnableCmd(uint16_t connHandle, uint8_t localEnable, uint8_t remoteEnable);
-void OPT_LL_PwrCtrl_CheckAndSendPendingRequest(uint16_t connHandle);
-bool OPT_LL_PwrCtrl_IsProcedureInProgress(uint16_t connHandle);
-llStatus_t OPT_LL_PwrCtrl_IsPhyManaged(uint16_t connHandle, uint8_t phy);
-llStatus_t OPT_LL_EXT_PwrCtrl_SendPwrCtrlReqCmd(uint16_t connHandle, uint8_t txPhy, int8_t deltaPowerDb, uint8_t aprEnable);
-void OPT_HCI_TransPwrRptCB(uint8_t status, uint8_t connHandle, uint8_t reason, uint8_t txPhy, int8_t txPowerLevel, uint8_t txPowerMaxMinReached, int8_t delta);
-hciStatus_t OPT_hci_ext_SendPowerControlRequestCmd(uint16_t connHandle, uint8_t txPhy, int8_t deltaPowerDb, uint8_t aprEnable);
-hciStatus_t OPT_hci_le_SetTransmitPowerReportingEnableCmd(uint16_t connHandle, uint8_t localEnable, uint8_t remoteEnable);
-hciStatus_t OPT_hci_le_EnhancedReadTransmitPowerLevelCmd(uint16_t connHandle, uint8_t txPhy);
-hciStatus_t OPT_hci_le_ReadRemoteTransmitPowerLevelCmd(uint16_t connHandle, uint8_t txPhy);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_power_control.c), which defines CTRL_STUB_POWER_CONTROL_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_power_control.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_POWER_CONTROL_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK void OPT_LL_PwrCtrl_Close(void);
+OPT_WEAK void OPT_LL_PwrCtrl_CloseConn(uint8_t connId);
+OPT_WEAK llStatus_t OPT_LL_PwrCtrl_Open(void);
+OPT_WEAK void OPT_LL_PwrCtrl_HandlePhyChangeEvent(llConnState_t* connPtr);
+OPT_WEAK llStatus_t OPT_LL_PwrCtrl_HandleProcedure(llConnState_t* connPtr, uint8_t ctrlPktType);
+OPT_WEAK void OPT_LL_PwrCtrl_SetupPwrCtrlPkt(const llConnState_t* connPtr, uint8_t ctrlPktType, uint8_t* pCtrlPktPayload);
+OPT_WEAK void OPT_LL_PwrCtrl_OpenConn(uint8_t connId);
+OPT_WEAK void OPT_LL_PwrCtrl_UpdatePwrLevelAllConn(void);
+OPT_WEAK llStatus_t OPT_LL_PwrCtrl_SetFeatureBit(void);
+OPT_WEAK void OPT_LL_PwrCtrl_HandleRxPackets(llConnState_t* connPtr, const uint8_t* pCtrlPktPayload, uint8_t opcode);
+OPT_WEAK llStatus_t OPT_LL_PwrCtrl_ReadRemoteTransPwrLevelCmd(uint16_t connHandle, uint8_t txPhy);
+OPT_WEAK llStatus_t OPT_LL_PwrCtrl_EnhancedReadTransPwrLevelCmd(uint16_t connHandle, uint8_t txPhy, int8_t* pCurrentTxPower, int8_t* pMaxTxPower);
+OPT_WEAK llStatus_t OPT_LL_PwrCtrl_SetTransPwrRptEnableCmd(uint16_t connHandle, uint8_t localEnable, uint8_t remoteEnable);
+OPT_WEAK void OPT_LL_PwrCtrl_CheckAndSendPendingRequest(uint16_t connHandle);
+OPT_WEAK bool OPT_LL_PwrCtrl_IsProcedureInProgress(uint16_t connHandle);
+OPT_WEAK llStatus_t OPT_LL_PwrCtrl_IsPhyManaged(uint16_t connHandle, uint8_t phy);
+OPT_WEAK llStatus_t OPT_LL_EXT_PwrCtrl_SendPwrCtrlReqCmd(uint16_t connHandle, uint8_t txPhy, int8_t deltaPowerDb, uint8_t aprEnable);
+OPT_WEAK void OPT_HCI_TransPwrRptCB(uint8_t status, uint8_t connHandle, uint8_t reason, uint8_t txPhy, int8_t txPowerLevel, uint8_t txPowerMaxMinReached, int8_t delta);
+OPT_WEAK hciStatus_t OPT_hci_ext_SendPowerControlRequestCmd(uint16_t connHandle, uint8_t txPhy, int8_t deltaPowerDb, uint8_t aprEnable);
+OPT_WEAK hciStatus_t OPT_hci_le_SetTransmitPowerReportingEnableCmd(uint16_t connHandle, uint8_t localEnable, uint8_t remoteEnable);
+OPT_WEAK hciStatus_t OPT_hci_le_EnhancedReadTransmitPowerLevelCmd(uint16_t connHandle, uint8_t txPhy);
+OPT_WEAK hciStatus_t OPT_hci_le_ReadRemoteTransmitPowerLevelCmd(uint16_t connHandle, uint8_t txPhy);
+OPT_WEAK hciStatus_t OPT_hci_ext_SetPowerCtrlRangeCmd(int8_t minTxPower, int8_t maxTxPower);
+OPT_WEAK hciStatus_t OPT_hci_ext_GetPowerCtrlRangeCmd(int8_t* minTxPower, int8_t* maxTxPower);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_POWER_CONTROL_H_ */

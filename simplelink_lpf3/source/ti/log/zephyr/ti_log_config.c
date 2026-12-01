@@ -12,10 +12,12 @@
 #include <zephyr/drivers/pinctrl.h>
 #if (DeviceFamily_PARENT == DeviceFamily_PARENT_CC23X0)
     #include <zephyr/dt-bindings/pinctrl/cc23x0-pinctrl.h>
+#elif (DeviceFamily_PARENT == DeviceFamily_PARENT_CC23X1)
+    #include <zephyr/dt-bindings/pinctrl/cc23x1-pinctrl.h>
 #elif (DeviceFamily_PARENT == DeviceFamily_PARENT_CC27XX)
     #include <zephyr/dt-bindings/pinctrl/cc27xx-pinctrl.h>
 #else
-    #error "This ti_log_config.c file is only compatible with CC23X0 and CC27XX devices!"
+    #error "This ti_log_config.c file is only compatible with CC23X0, CC23X1 and CC27XX devices!"
 #endif
 #include <zephyr/sys/util.h>
 #include <pinctrl_soc.h>

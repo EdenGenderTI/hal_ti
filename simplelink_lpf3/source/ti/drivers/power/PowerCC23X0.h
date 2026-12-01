@@ -589,6 +589,17 @@ void PowerLPF3_enableHFXTCompensation(int16_t tempThreshold, int16_t tempDelta);
 void PowerLPF3_disableHFXTCompensation(void);
 
 /*!
+ * @brief Update HFXT temperature compensation based on current temperature.
+ *
+ * Updates the HFXT tracking ratio when the temperature changes by more than
+ * the configured delta. Compensation is disabled if the temperature drops
+ * below the configured threshold.
+ *
+ * @pre PowerLPF3_enableHFXTCompensation()
+ */
+void PowerLPF3_updateHFXTCompensation(void);
+
+/*!
  * @brief Force HFXT temperature compensation update
  *
  * Should be called after releasing the #PowerLPF3_DISALLOW_SWTCXO constraint

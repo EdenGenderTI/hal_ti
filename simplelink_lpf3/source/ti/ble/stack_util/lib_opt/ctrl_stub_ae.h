@@ -79,6 +79,7 @@
 #ifndef CTRL_AE_H_
 #define CTRL_AE_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_common.h"
 #include "ti/ble/controller/ll/ll_ae.h"
 
@@ -115,36 +116,57 @@ extern void setAeBleUserConfig(void);
 extern advSet_t* LL_AE_GetNextAdvSet(void);
 
 
-// Wrapper functions for the feature implementations
-llStatus_t OPT_llSetExtendedAdvParams(advSet_t* pAdvSet, aeSetParamCmd_t* pCmdParams);
-uint8_t OPT_llParseExtAdvPduInfo(llAdvPDUInfo* pAdvInfo, RCL_Buffer_DataEntry* const pDataEntry);
-llStatus_t OPT_llSetupExtAdv(advSet_t * pAdvSet);
-llStatus_t OPT_llPostProcessExtendedAdv(advSet_t* pAdvSet);
-llProcessEntryStatus OPT_llSetExtendedAdvReport(aeExtAdvRptEvt_t* extAdvRpt, llAdvPDUInfo* pAdvPDUInfo);
-llStatus_t OPT_llAddExtAdvPacketToTx(advSet_t* pAdvSet, uint8_t pktType, uint8_t payloadLen);
-llStatus_t OPT_llBuildExtAdvPacket(aePacket* pPkt, comExtPktFormat_t* comPkt, uint8_t pktType, uint8_t payloadLen, uint8_t peerAddrType, uint8_t ownAddrType);
-llStatus_t OPT_llupdateAuxHdrPacket(advSet_t* pAdvSet);
-uint32_t OPT_llExtAdvTxTime(advSet_t* pAdvSet, uint8_t primPhy, uint8_t secPhy);
-uint32_t OPT_llEstimateAuxOtaTime(advSet_t* pAdvSet, uint8_t secPhy);
-void OPT_llSetExtHdrFlags(aeSetDataCmd_t* pCmdParams);
-void OPT_LL_rclAdvTxFinished(void);
-llStatus_t OPT_llValidateAEAdvDataLength(aeSetDataCmd_t* pCmdParams, advSet_t* pAdvSet);
-void OPT_llAdvProcessExtendedAdv(advSet_t* pAdvSet);
-void OPT_llAEProcessAuxAdvInd(advSet_t* pAdvSet);
-void OPT_llupdateAuxAdvHeader(sortedAdv_t* pNextAdvSet);
-bool OPT_LL_AeEnable(void);
-uint16_t OPT_llCalculateTotalExtAdvTime(sortedAdv_t* aeNode);
-void OPT_llSetPeerAddress(uint8_t* advPkt, llConnState_t* connPtr);
-void OPT_llSetupExtendedAdvData(advSet_t* pAdvSet);
-void OPT_llResetExtScanStateMachine(uint8_t* scanState);
-llStatus_t OPT_llValidateAEAdvDataLen(aeSetDataCmd_t* pCmdParams);
-llStatus_t OPT_llValidateScanRspDataForAE(aeEnableCmd_t* pCmdParams, advSet_t* pAdvSet);
-llStatus_t OPT_llSetupExtendedAdvertising(advSet_t* pAdvSet);
-void OPT_llAESetFeatureBit(void);
-bool OPT_llAE_NextAdvIsExtended(void);
-uint8 OPT_LL_AE_GetNextChannel(void);
-void OPT_LL_AE_GetTxUsageParams(llTxUsageParams_t* pExtAdvTxParams);
-void OPT_setAeBleUserConfig(void);
-advSet_t* OPT_LL_AE_GetNextAdvSet(void);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_ae.c), which defines CTRL_STUB_AE_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_ae.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_AE_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK llStatus_t OPT_llSetExtendedAdvParams(advSet_t* pAdvSet, aeSetParamCmd_t* pCmdParams);
+OPT_WEAK uint8_t OPT_llParseExtAdvPduInfo(llAdvPDUInfo* pAdvInfo, RCL_Buffer_DataEntry* const pDataEntry);
+OPT_WEAK llStatus_t OPT_llSetupExtAdv(advSet_t * pAdvSet);
+OPT_WEAK llStatus_t OPT_llPostProcessExtendedAdv(advSet_t* pAdvSet);
+OPT_WEAK llProcessEntryStatus OPT_llSetExtendedAdvReport(aeExtAdvRptEvt_t* extAdvRpt, llAdvPDUInfo* pAdvPDUInfo);
+OPT_WEAK llStatus_t OPT_llAddExtAdvPacketToTx(advSet_t* pAdvSet, uint8_t pktType, uint8_t payloadLen);
+OPT_WEAK llStatus_t OPT_llBuildExtAdvPacket(aePacket* pPkt, comExtPktFormat_t* comPkt, uint8_t pktType, uint8_t payloadLen, uint8_t peerAddrType, uint8_t ownAddrType);
+OPT_WEAK llStatus_t OPT_llupdateAuxHdrPacket(advSet_t* pAdvSet);
+OPT_WEAK uint32_t OPT_llExtAdvTxTime(advSet_t* pAdvSet, uint8_t primPhy, uint8_t secPhy);
+OPT_WEAK uint32_t OPT_llEstimateAuxOtaTime(advSet_t* pAdvSet, uint8_t secPhy);
+OPT_WEAK void OPT_llSetExtHdrFlags(aeSetDataCmd_t* pCmdParams);
+OPT_WEAK void OPT_LL_rclAdvTxFinished(void);
+OPT_WEAK llStatus_t OPT_llValidateAEAdvDataLength(aeSetDataCmd_t* pCmdParams, advSet_t* pAdvSet);
+OPT_WEAK void OPT_llAdvProcessExtendedAdv(advSet_t* pAdvSet);
+OPT_WEAK void OPT_llAEProcessAuxAdvInd(advSet_t* pAdvSet);
+OPT_WEAK void OPT_llupdateAuxAdvHeader(sortedAdv_t* pNextAdvSet);
+OPT_WEAK bool OPT_LL_AeEnable(void);
+OPT_WEAK uint16_t OPT_llCalculateTotalExtAdvTime(sortedAdv_t* aeNode);
+OPT_WEAK void OPT_llSetPeerAddress(uint8_t* advPkt, llConnState_t* connPtr);
+OPT_WEAK void OPT_llSetupExtendedAdvData(advSet_t* pAdvSet);
+OPT_WEAK void OPT_llResetExtScanStateMachine(uint8_t* scanState);
+OPT_WEAK llStatus_t OPT_llValidateAEAdvDataLen(aeSetDataCmd_t* pCmdParams);
+OPT_WEAK llStatus_t OPT_llValidateScanRspDataForAE(aeEnableCmd_t* pCmdParams, advSet_t* pAdvSet);
+OPT_WEAK llStatus_t OPT_llSetupExtendedAdvertising(advSet_t* pAdvSet);
+OPT_WEAK void OPT_llAESetFeatureBit(void);
+OPT_WEAK bool OPT_llAE_NextAdvIsExtended(void);
+OPT_WEAK uint8 OPT_LL_AE_GetNextChannel(void);
+OPT_WEAK void OPT_LL_AE_GetTxUsageParams(llTxUsageParams_t* pExtAdvTxParams);
+OPT_WEAK void OPT_setAeBleUserConfig(void);
+OPT_WEAK advSet_t* OPT_LL_AE_GetNextAdvSet(void);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_AE_H_ */

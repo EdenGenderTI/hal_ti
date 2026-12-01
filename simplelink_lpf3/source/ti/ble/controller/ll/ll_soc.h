@@ -94,10 +94,11 @@
  * minimum (500 us) and must be large enough for the SoC's processing
  * pipeline (DRBG generation, step buffer fill, RCL command setup). */
 #if (DeviceFamily_PARENT == DeviceFamily_PARENT_CC27XX)
-    #define SOC_CS_OWN_OFFSET_MIN    1500
+    #define SOC_CS_OWN_OFFSET_MIN    2000
 #else
     #define SOC_CS_OWN_OFFSET_MIN    3000
 #endif
+
 
 /* Lead time (in RAT ticks) added to the current time when scheduling the
  * first CS test subevent anchor point. Must cover the full SW path from
@@ -108,6 +109,17 @@
     #define SOC_CS_TEST_ANCHOR_LEAD_TIME    RAT_TICKS_IN_500US
 #else
     #define SOC_CS_TEST_ANCHOR_LEAD_TIME    RAT_TICKS_IN_1_5MS
+#endif
+
+
+/* P-devices (CC2755P20, DeviceFamily_ID_CC27XXX20) Board-specific radio
+ * TX warm-up correction (in RAT ticks) added to the CS absolute start time.
+ * on p-devices the longer synth-cal warm-up makes the CS Sync step go to
+ * air too early and the sync is missed (BLE_LOKI-4502). */
+#if (DeviceFamily_PARENT == DeviceFamily_PARENT_CC27XX)
+    #define SOC_CS_HW_START_DELAY    RAT_TICKS_IN_25US
+#else
+    #define SOC_CS_HW_START_DELAY    0
 #endif
 
 #endif /* LL_SOC_H */

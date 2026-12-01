@@ -84,7 +84,7 @@
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_ReadLocalSupportedCapabilities(void);
+hciStatus_t HCI_LE_CS_ReadLocalSupportedCapabilities(void);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_ReadRemoteSupportedCapabilities
@@ -95,7 +95,7 @@ uint8_t HCI_LE_CS_ReadLocalSupportedCapabilities(void);
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_ReadRemoteSupportedCapabilities(uint16 connHandle);
+hciStatus_t HCI_LE_CS_ReadRemoteSupportedCapabilities(uint16 connHandle);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_WriteCachedRemoteSupportedCapabilities
@@ -112,6 +112,33 @@ uint8_t HCI_LE_CS_ReadRemoteSupportedCapabilities(uint16 connHandle);
 hciStatus_t HCI_LE_CS_WriteCachedRemoteSupportedCapabilities(uint16 connHandle, uint8_t *pRemoteCapabilitiesRaw);
 
 /*******************************************************************************
+ * @fn          HCI_LE_CS_ReadLocalSupportedCapabilitiesV2
+ *
+ * @brief       Read the local Controller's supported CS capabilities (v2).
+ *              Returns all v1 fields plus T_IP2_IPT_Times_Supported and
+ *              T_SW_IPT_Times_Supported, and sets Subfeatures_Supported bit 4
+ *              to indicate IPT support.
+ *
+ * @return      @ref HCI_SUCCESS
+ */
+uint8_t HCI_LE_CS_ReadLocalSupportedCapabilitiesV2(void);
+
+/*******************************************************************************
+ * @fn          HCI_LE_CS_WriteCachedRemoteSupportedCapabilitiesV2
+ *
+ * @brief       Write cached remote CS capabilities (v2). Accepts all v1 fields
+ *              plus T_IP2_IPT_Times_Supported and T_SW_IPT_Times_Supported.
+ *
+ * @param       connHandle - Connection handle.
+ * @param       pRemoteCapabilitiesRaw - Pointer to v2 remote capabilities in HCI
+ *                                       raw format (31 bytes after connHandle).
+ *
+ * @return      @ref HCI_SUCCESS
+ *              @ref HCI_ERROR_CODE_INVALID_HCI_CMD_PARAMS if pRemoteCapabilitiesRaw is NULL
+ */
+hciStatus_t HCI_LE_CS_WriteCachedRemoteSupportedCapabilitiesV2(uint16 connHandle, uint8_t *pRemoteCapabilitiesRaw);
+
+/*******************************************************************************
  * @fn          HCI_LE_CS_SecurityEnable
  *
  * @brief       Enable CS security for the specified connection.
@@ -120,7 +147,7 @@ hciStatus_t HCI_LE_CS_WriteCachedRemoteSupportedCapabilities(uint16 connHandle, 
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_SecurityEnable(uint16 connHandle);
+hciStatus_t HCI_LE_CS_SecurityEnable(uint16 connHandle);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_SetDefaultSettings
@@ -134,10 +161,10 @@ uint8_t HCI_LE_CS_SecurityEnable(uint16 connHandle);
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_SetDefaultSettings(uint16 connHandle,
-                                     uint8 roleEnable,
-                                     uint8 csSyncAntennaSelection,
-                                     int8 maxTxPower);
+hciStatus_t HCI_LE_CS_SetDefaultSettings(uint16 connHandle,
+                                         uint8 roleEnable,
+                                         uint8 csSyncAntennaSelection,
+                                         int8 maxTxPower);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_ReadRemoteFAETable
@@ -148,7 +175,7 @@ uint8_t HCI_LE_CS_SetDefaultSettings(uint16 connHandle,
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_ReadRemoteFAETable(uint16 connHandle);
+hciStatus_t HCI_LE_CS_ReadRemoteFAETable(uint16 connHandle);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_WriteCachedRemoteFAETable
@@ -160,8 +187,8 @@ uint8_t HCI_LE_CS_ReadRemoteFAETable(uint16 connHandle);
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_WriteCachedRemoteFAETable(uint16 connHandle,
-                                            void* remoteFaeTable);
+hciStatus_t HCI_LE_CS_WriteCachedRemoteFAETable(uint16 connHandle,
+                                                void* remoteFaeTable);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_CreateConfig
@@ -175,10 +202,10 @@ uint8_t HCI_LE_CS_WriteCachedRemoteFAETable(uint16 connHandle,
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_CreateConfig(uint16 connHandle,
-                               uint8 configID,
-                               uint8 createContext,
-                               csConfigBuffer_t* pBufConfig);
+hciStatus_t HCI_LE_CS_CreateConfig(uint16 connHandle,
+                                   uint8 configID,
+                                   uint8 createContext,
+                                   csConfigBuffer_t* pBufConfig);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_RemoveConfig
@@ -190,8 +217,8 @@ uint8_t HCI_LE_CS_CreateConfig(uint16 connHandle,
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_RemoveConfig(uint16 connHandle,
-                               uint8 configID);
+hciStatus_t HCI_LE_CS_RemoveConfig(uint16 connHandle,
+                                   uint8 configID);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_SetChannelClassification
@@ -202,7 +229,7 @@ uint8_t HCI_LE_CS_RemoveConfig(uint16 connHandle,
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_SetChannelClassification(uint8* channelClassification);
+hciStatus_t HCI_LE_CS_SetChannelClassification(uint8* channelClassification);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_SetProcedureParameters
@@ -215,9 +242,9 @@ uint8_t HCI_LE_CS_SetChannelClassification(uint8* channelClassification);
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_SetProcedureParameters(uint16 connHandle,
-                                         uint8 configID,
-                                         uint8* pParams);
+hciStatus_t HCI_LE_CS_SetProcedureParameters(uint16 connHandle,
+                                             uint8 configID,
+                                             uint8* pParams);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_ProcedureEnable
@@ -230,9 +257,9 @@ uint8_t HCI_LE_CS_SetProcedureParameters(uint16 connHandle,
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_ProcedureEnable(uint16 connHandle,
-                                  uint8 configID,
-                                  uint8 enable);
+hciStatus_t HCI_LE_CS_ProcedureEnable(uint16 connHandle,
+                                      uint8 configID,
+                                      uint8 enable);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_Test
@@ -243,7 +270,7 @@ uint8_t HCI_LE_CS_ProcedureEnable(uint16 connHandle,
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_Test(uint8* pParams);
+hciStatus_t HCI_LE_CS_Test(uint8* pParams);
 
 /*******************************************************************************
  * @fn          HCI_LE_CS_TestEnd
@@ -252,7 +279,7 @@ uint8_t HCI_LE_CS_Test(uint8* pParams);
  *
  * @return      @ref HCI_SUCCESS
  */
-uint8_t HCI_LE_CS_TestEnd(void);
+hciStatus_t HCI_LE_CS_TestEnd(void);
 
 /*******************************************************************************
  * @fn          HCI_CS_ReadRemoteSupportedCapabilitiesCback
@@ -324,7 +351,7 @@ extern void HCI_CS_ReadRemoteFAETableCompleteCback(uint8 status,
  * input parameters
  *
  * @param       status     - event status
- * @param       connHanlde - connection identifier
+ * @param       connHandle - connection identifier
  *
  * output parameters
  *
@@ -341,10 +368,10 @@ extern void HCI_CS_SecurityEnableCompleteCback(uint8 status, uint16 connHandle);
  *
  * input parameters
  *
- * @param       status     - event status
- * @param       connHanlde - connection identifier
+ * @param       connHandle - connection identifier
+ * @param       configId   - CS configuration ID
  * @param       enable     - indicates enable or disable
- * @param       enableData - enable data
+ * @param       status     - event status
  *
  * output parameters
  *
@@ -353,9 +380,8 @@ extern void HCI_CS_SecurityEnableCompleteCback(uint8 status, uint16 connHandle);
  * @return      None
  */
 extern void
-HCI_CS_ProcedureEnableCompleteCback(uint8 status, uint16 connHandle,
-                                    uint8 enable,
-                                    csProcedureEnable_t* enableData);
+HCI_CS_ProcedureEnableCompleteCback(uint16 connHandle, uint8_t configId,
+                                    uint8 enable, uint8 status);
 
 /*******************************************************************************
  * @fn          HCI_CS_SubeventResultsProcess

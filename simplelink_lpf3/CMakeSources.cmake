@@ -60,6 +60,15 @@ set(SOURCES_DRIVERS_CC23X0
 set(SOURCES_DRIVERS_CC23X1
     # Default Simplelink configurations
     power/PowerCC23X1.c
+
+    # Crypto drivers
+    cryptoutils/cryptokey/CryptoKeyPlaintext.c
+    cryptoutils/ecc/ECCInitLPF3SW.c
+    cryptoutils/ecc/ECCParamsLPF3SW.c
+    cryptoutils/sharedresources/CryptoResourceXXF3.c
+    cryptoutils/utils/CryptoUtils.c
+    ECDH.c
+    ecdh/ECDHLPF3SW.c
 )
 
 set(SOURCES_DRIVERS_CC27XX

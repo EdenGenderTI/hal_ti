@@ -167,7 +167,7 @@ typedef struct csTestParams
     uint8 tPm;
     uint8 tSw;
     csACI_e toneAntCfg;
-    uint8 rfu;
+    uint8 csEnhancements;
     uint8 snrCtrlInit;
     uint8 snrCtrlRef;
     uint16 drbgNonce;

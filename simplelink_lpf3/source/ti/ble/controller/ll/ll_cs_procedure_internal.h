@@ -625,15 +625,13 @@ uint8_t llCsGetChannelIndex(uint16 connId, uint8_t configId, uint8 mode, csStepT
  *
  * input parameters
  *
- * @param       connId - Connection Id
- *
  * output parameters
  *
  * @param      None
  *
  * @return      Channel Array index
 */
-uint8_t llCsGetMModeRepetitionsIndex(uint16_t connId);
+uint8_t llCsGetMModeRepetitionsIndex(void);
 
 /*******************************************************************************
  * @fn          llCsDbSaveChannelIdx
@@ -699,36 +697,36 @@ void llCsUpdateStepCount(uint16 connId, uint8_t configId, csStepType_e stepType)
 void llCsAdjustSubEventStepCount(uint16 connId, uint8 configId);
 
 /*******************************************************************************
- * @fn          llCsSetConnMaxTimeForCS
+ * @fn          llCsIsStartProcActiveOnOtherConn
  *
- * @brief       Sets connection max time to ensure connection event ends before
- *              CS procedure starts. Uses the CS offset (time from connection
- *              anchor point to CS start) as the maximum connection time.
+ * @brief       Check if a connection other than currConn is starting or running CS, i.e. it
+ *              relies on the shared procedure DB.
  *
- *              This function is called when the NEXT connection event will
- *              have CS execution to prevent the connection event from overlapping
- *              with the CS procedure timing.
+ *              The procedure DB (csDb.llCsProcedure in ll_cs_db.c) is common to all connections.
+ *              Only the CS Start procedure uses it. The other CS ctrl procedures (security,
+ *              capabilities exchange, config, FAE table update, channel map update) do not, so
+ *              they are ignored here.
  *
- *              Per BLE Core Spec 6.2, Vol 6, Part B, Section 4.5.18.1:
- *              CS procedures occur at a specific offset from the connection
- *              anchor point (T_CS_OFFSET), measured in microseconds.
- *
- *              Note: The scheduler automatically applies
- *              LL_MARGIN_TIME_FOR_TIMER_HANDLING_RAT_TICKS (1200us) margin
- *              in llLinkSchedSetup() to account for timer handling overhead
- *              and RCL switch time.
+ *              Another connection is considered to be using the shared procedure DB when either:
+ *              - The CS Start procedure is active on it, i.e. the CS_REQ/CS_RSP/CS_IND handshake
+ *                is in progress (its active ctrl procedure is CS_START_PROCEDURE)
+ *              - The CS Start procedure is already done on it (CS_START_PROCEDURE is completed),
+ *                which means CS is running on that connection until the procedure, including its
+ *                repetitions, has finished or been terminated. This covers the window before
+ *                llCsStartProcedure sets the active connection ID, and a connection restored by
+ *                handover
  *
  * input parameters
  *
- * @param       connPtr  - Pointer to connection state structure
- * @param       configId - CS configuration ID for the procedure
+ * @param       currConn - Connection ID to exclude from the check
  *
  * output parameters
  *
- * @param       None.
+ * @param       None
  *
- * @return      None
+ * @return      true if at least one other connection has the CS Start procedure active or done
+ *              (CS is starting or running on it), false otherwise
  */
-void llCsSetConnMaxTimeForCS(llConnState_t* connPtr, uint8 configId);
+bool llCsIsStartProcActiveOnOtherConn(uint16_t currConn);
 
 #endif // LL_CS_PROCEDURE_INTERNAL_H

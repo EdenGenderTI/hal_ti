@@ -117,9 +117,27 @@ if(CONFIG_HAS_CC23X1_SDK)
     ${SOURCES_KERNEL}
     ${SOURCES_OVERLOADS}
     )
+  zephyr_link_libraries(
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/third_party/ecc/lib/gcc/m0p/ecc.a
+    )
   zephyr_linker_sources(RAM_SECTIONS
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ti/drivers/dma/dma.ld
   )
+
+
+  # Radio Control Layer (RCL) driver
+  if(CONFIG_RCL_DRIVER)
+    zephyr_library_sources(
+        ${SOURCES_RCL}
+        ${SOURCES_RCL_LPF3}
+      )
+    set_property(SOURCE
+        source/ti/drivers/rcl/LRF.c
+        source/ti/drivers/rcl/handlers/ble_cs.c
+        PROPERTY COMPILE_OPTIONS
+        "$<$<COMPILE_LANG_AND_ID:C,GNU,Clang,ARMClang>:-fomit-frame-pointer>"
+      )
+  endif()
 
 endif()
 

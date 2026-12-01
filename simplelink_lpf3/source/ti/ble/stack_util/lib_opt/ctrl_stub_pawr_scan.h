@@ -80,6 +80,7 @@
 #define CTRL_PAWR_SCAN_H_
 
 #include "ti/ble/stack_util/comdef.h"
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/hci/hci.h"
 #include "ti/ble/controller/ll/ll_scheduler.h"
 #include "ti/ble/controller/ll/ll_ae.h"
@@ -111,27 +112,48 @@ extern bool LL_PAwRS_IsConnRspPkt(RCL_CtxPeriodicScanner* rfParam);
 extern uint8_t LL_PAwRS_BuildConnRspPkt(RCL_CtxPeriodicScanner* rfParam, void* pPAwRParams, uint8_t advAddrType, uint8_t* advAddr);
 
 
-// Wrapper functions for the feature implementations
-uint8_t OPT_LE_SetPeriodicSyncSubevent(uint8_t* pPAwRParams, uint16_t perAdvProps, uint8_t numSubevents, uint8_t* subEvents);
-uint8_t OPT_LE_SetPeriodicAdvResponseData(uint16_t eventCounter, void* chanMap, uint32_t accessAddress, uint16_t interval, uint8_t* pPAwRParams, uint8_t* pRawRspParams, RCL_CmdBle5PeriodicScanner* rfCmd);
-void OPT_LL_PAwRS_SetFeatureBit(void);
-void OPT_LL_PAwR_PostProcessRspData(void* chanMapCurrent, uint32_t accessAddress, uint32_t absStartTime, uint16_t eventInterval, uint16_t eventCounter, uint8_t* pPAwRParams);
-llStatus_t OPT_LL_PAwRS_Terminate(uint8_t** pPAwRParams);
-uint8_t OPT_LL_PAwRS_GetSubeventNum(uint8_t* pPAwRParams);
-bool OPT_LL_PAwRS_IsSubeventInList(uint8_t* pPAwRParams, uint8_t subevent);
-bool OPT_LL_PAwRS_IsEnable(void);
-bool OPT_LL_PAwRS_IsPAwR(uint8_t* paramsSet);
-uint8_t OPT_LL_PAwRS_InitSet(uint8_t** pPAwRParams, uint8_t* pPAwRSyncInfoData, uint8_t* crcInit, RCL_CtxPeriodicScanner* rfParam, uint8_t advAddrType, uint8_t* advAddr, uint8_t phy);
-bool OPT_LL_PAwRS_IsACADPAwR(uint8_t* pACAD);
-void OPT_LL_PAwRS_Activate(uint8_t* pPAwRParams, uint32_t padvRxRfDelay);
-void OPT_LL_PAwRS_PostProcess(const llPAwRSPostProcessIn_t* in, llPAwRSPostProcessOut_t* out, uint8_t* pPAwRParams);
-uint8_t OPT_LL_PAwRS_GetSyncParams(uint8_t* PAwRParams, llPAwRSyncInfo_t* syncParams);
-uint32_t OPT_LL_PAWRS_GetRspPktTxCmd(uint8_t* PAwRParams);
-bool OPT_LL_PAwRS_ChooseRspPktOrSubeventSync(uint32_t selectedPadvSStartTime, uint8_t* PAwRParams);
-void OPT_LL_PAwRS_AdjustNextStartTime(uint32_t* absStartTime, uint8_t* eventCounter, uint8_t* pPAwRParams, uint16_t eventInterval, uint8_t advSca);
-void OPT_LL_PAwRS_UpdateRspDataCmdIfNeeded(uint8_t* pPAwRParams, uint16_t eventCounter, void* chanMapCurrent, uint32_t accessAddress, uint32_t absStartTime, uint16_t eventInterval);
-void OPT_LL_PAwRS_UpdateConnParams(uint8_t addrType, uint8_t* addr, RCL_CtxPeriodicScanner* pCtx);
-bool OPT_LL_PAwRS_IsConnRspPkt(RCL_CtxPeriodicScanner* rfParam);
-uint8_t OPT_LL_PAwRS_BuildConnRspPkt(RCL_CtxPeriodicScanner* rfParam, void* pPAwRParams, uint8_t advAddrType, uint8_t* advAddr);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_pawr_scan.c), which defines CTRL_STUB_PAWR_SCAN_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_pawr_scan.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_PAWR_SCAN_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK uint8_t OPT_LE_SetPeriodicSyncSubevent(uint8_t* pPAwRParams, uint16_t perAdvProps, uint8_t numSubevents, uint8_t* subEvents);
+OPT_WEAK uint8_t OPT_LE_SetPeriodicAdvResponseData(uint16_t eventCounter, void* chanMap, uint32_t accessAddress, uint16_t interval, uint8_t* pPAwRParams, uint8_t* pRawRspParams, RCL_CmdBle5PeriodicScanner* rfCmd);
+OPT_WEAK void OPT_LL_PAwRS_SetFeatureBit(void);
+OPT_WEAK void OPT_LL_PAwR_PostProcessRspData(void* chanMapCurrent, uint32_t accessAddress, uint32_t absStartTime, uint16_t eventInterval, uint16_t eventCounter, uint8_t* pPAwRParams);
+OPT_WEAK llStatus_t OPT_LL_PAwRS_Terminate(uint8_t** pPAwRParams);
+OPT_WEAK uint8_t OPT_LL_PAwRS_GetSubeventNum(uint8_t* pPAwRParams);
+OPT_WEAK bool OPT_LL_PAwRS_IsSubeventInList(uint8_t* pPAwRParams, uint8_t subevent);
+OPT_WEAK bool OPT_LL_PAwRS_IsEnable(void);
+OPT_WEAK bool OPT_LL_PAwRS_IsPAwR(uint8_t* paramsSet);
+OPT_WEAK uint8_t OPT_LL_PAwRS_InitSet(uint8_t** pPAwRParams, uint8_t* pPAwRSyncInfoData, uint8_t* crcInit, RCL_CtxPeriodicScanner* rfParam, uint8_t advAddrType, uint8_t* advAddr, uint8_t phy);
+OPT_WEAK bool OPT_LL_PAwRS_IsACADPAwR(uint8_t* pACAD);
+OPT_WEAK void OPT_LL_PAwRS_Activate(uint8_t* pPAwRParams, uint32_t padvRxRfDelay);
+OPT_WEAK void OPT_LL_PAwRS_PostProcess(const llPAwRSPostProcessIn_t* in, llPAwRSPostProcessOut_t* out, uint8_t* pPAwRParams);
+OPT_WEAK uint8_t OPT_LL_PAwRS_GetSyncParams(uint8_t* PAwRParams, llPAwRSyncInfo_t* syncParams);
+OPT_WEAK uint32_t OPT_LL_PAWRS_GetRspPktTxCmd(uint8_t* PAwRParams);
+OPT_WEAK bool OPT_LL_PAwRS_ChooseRspPktOrSubeventSync(uint32_t selectedPadvSStartTime, uint8_t* PAwRParams);
+OPT_WEAK void OPT_LL_PAwRS_AdjustNextStartTime(uint32_t* absStartTime, uint8_t* eventCounter, uint8_t* pPAwRParams, uint16_t eventInterval, uint8_t advSca);
+OPT_WEAK void OPT_LL_PAwRS_UpdateRspDataCmdIfNeeded(uint8_t* pPAwRParams, uint16_t eventCounter, void* chanMapCurrent, uint32_t accessAddress, uint32_t absStartTime, uint16_t eventInterval);
+OPT_WEAK void OPT_LL_PAwRS_UpdateConnParams(uint8_t addrType, uint8_t* addr, RCL_CtxPeriodicScanner* pCtx);
+OPT_WEAK bool OPT_LL_PAwRS_IsConnRspPkt(RCL_CtxPeriodicScanner* rfParam);
+OPT_WEAK uint8_t OPT_LL_PAwRS_BuildConnRspPkt(RCL_CtxPeriodicScanner* rfParam, void* pPAwRParams, uint8_t advAddrType, uint8_t* advAddr);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_PAWR_SCAN_H_ */

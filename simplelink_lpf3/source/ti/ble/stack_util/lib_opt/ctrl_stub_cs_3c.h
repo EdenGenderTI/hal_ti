@@ -1,8 +1,14 @@
 /******************************************************************************
 
- @file  ble_sys_stat.h
+ @file  ctrl_stub_cs_3c.h
 
- @brief Manages the BLE system status variables.
+ @brief This file contains prototype of default stub implementations for the
+        feature wrapper functions.
+        These weak placeholder implementations do nothing by default,
+        allowing the feature to remain disabled without causing any issues in
+        the build process.
+        When the feature is enabled, these stubs are replaced by the actual
+        implementations directed by ctrl_cs_3c.c.
 
  Group: WCS, BTS
  Target Device: cc23xx
@@ -69,124 +75,50 @@
  
  
  *****************************************************************************/
-#ifndef SYSTEM_STATUS_H
-#define SYSTEM_STATUS_H
 
-/*******************************************************************************
- * INCLUDES
- */
-#include <stdint.h>
+#ifndef CTRL_CS_3C_H_
+#define CTRL_CS_3C_H_
 
-#ifdef __cplusplus
-extern "C" {
+#include "ti/ble/stack_util/comdef.h"
+#include "ti/ble/controller/ll/ll_cs_channel_selection.h"
+#include "ti/ble/controller/ll/ll_cs_db.h"
+
+// Function prototypes for the actual implementations
+extern void llCsCh3cShuffleMainMode(uint16_t connId, uint8_t configId);
+extern void llCsCh3cHandleExhaustion(void);
+extern csStatus_e llCsCh3cCheckConfig(const csConfigurationSet_t* pConfig, const llCsCapabilities_t* pOwnCapabilities, const llCsCapabilities_t* pPeerCapabilities);
+extern void llCsCh3cInitCapability(llCsCapabilities_t* pCapabilities);
+extern uint8_t* llCsGetNonMode0ShuffleBuf(void);
+extern void llCsCh3cResetProcState(void);
+extern uint8_t* llCsDbGetNonMode0ShuffleBuf(void);
+
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_cs_3c.c), which defines CTRL_STUB_CS_3C_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_cs_3c.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_CS_3C_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
 #endif
 
+OPT_WEAK void OPT_llCsCh3cShuffleMainMode(uint16_t connId, uint8_t configId);
+OPT_WEAK void OPT_llCsCh3cHandleExhaustion(void);
+OPT_WEAK csStatus_e OPT_llCsCh3cCheckConfig(const csConfigurationSet_t* pConfig, const llCsCapabilities_t* pOwnCapabilities, const llCsCapabilities_t* pPeerCapabilities);
+OPT_WEAK void OPT_llCsCh3cInitCapability(llCsCapabilities_t* pCapabilities);
+OPT_WEAK uint8_t* OPT_llCsGetNonMode0ShuffleBuf(void);
+OPT_WEAK void OPT_llCsCh3cResetProcState(void);
 
-/*******************************************************************************
- * CONSTANTS
- */
+#undef OPT_WEAK
 
-/*******************************************************************************
- * ENUMS
- */
-
-/*******************************************************************************
- * MACROS
- */
-
-/*******************************************************************************
- * EXTERNS
- */
-
-/*******************************************************************************
- * TYPEDEFS
- */
-
-/******************************************************************************
- * System Status Variable
- *****************************************************************************
- * Bit Layout (MSB -> LSB):
- * 31-16: 16bit: Number of active task
- * 15-8: 8bit: Number of connections (uint8_t, 0-255)
- * 7-3: 5bit: Link Layer state
- * 2-0: RFU
- */
-typedef uint32_t llSystemStatus_t;
-
-/*******************************************************************************
- * FUNCTIONS
- */
-
-/*******************************************************************************
- * @fn          BleSysStat_getllSysStat
- *
- * @brief       Retrieves the current packed system status value.
- *
- * input parameters
- *
- * @param       None
- *
- * output parameters
- *
- * @param       None.
- *
- * @return      The current system status as a 32-bit packed value.
- */
-llSystemStatus_t BleSysStat_getllSysStat(void);
-
-/*******************************************************************************
- * @fn          BleSysStat_setllActiveTasks
- *
- * @brief       Updates the active tasks in the system status.
- *
- * input parameters
- *
- * @param       activeTasks - Bitwise representation of active tasks.
- *
- * output parameters
- *
- * @param       None.
- *
- * @return      None
- */
-void BleSysStat_setllActiveTasks(uint16_t activeTasks);
-
-/*******************************************************************************
- * @fn          BleSysStat_setllNumConn
- *
- * @brief       Updates the number of BLE connections in the system status.
- *
- * input parameters
- *
- * @param       numConn - The number of BLE connections to set.
- *
- * output parameters
- *
- * @param       None.
- *
- * @return      None
- */
-void BleSysStat_setllNumConn(uint8_t numConn);
-
-/*******************************************************************************
- * @fn          BleSysStat_setllState
- *
- * @brief       Updates the Link Layer (LL) state in the system status.
- *
- * input parameters
- *
- * @param       llState - The new LL state value to set.
- *
- * output parameters
- *
- * @param       None.
- *
- * @return      None
- */
-void BleSysStat_setllState(uint8_t llState);
-
-#ifdef __cplusplus
-}
-#endif
-
-#endif /* SYSTEM_STATUS_H */
+#endif /* CTRL_CS_3C_H_ */

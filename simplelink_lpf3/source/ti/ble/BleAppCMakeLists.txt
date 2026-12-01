@@ -38,6 +38,7 @@ zephyr_library_sources(
   stack_util/lib_opt/src/ctrl_opt_pawr_advertiser.c
   stack_util/lib_opt/src/ctrl_opt_cs.c
   stack_util/lib_opt/src/ctrl_opt_cs_test.c
+  stack_util/lib_opt/src/ctrl_opt_cs_3c.c
   stack_util/lib_opt/src/ctrl_opt_initiator.c
   stack_util/lib_opt/src/ctrl_opt_connectable.c
   stack_util/lib_opt/src/ctrl_opt_scanner.c
@@ -52,5 +53,13 @@ zephyr_library_sources(
   stack_util/lib_opt/src/ctrl_opt_ext_vendor_specific_cmd.c
   stack_util/lib_opt/src/ctrl_opt_coex.c
   stack_util/lib_opt/src/ctrl_opt_legacy_cmd.c
+  stack_util/health_toolkit/src/debugInfo.c
+  stack_util/health_toolkit/src/debugInfo_sched.c
+  stack_util/health_toolkit/src/debugInfo_conn.c
+  stack_util/health_toolkit/src/debugInfo_error.c
+  stack_util/health_toolkit/src/debugInfo_host.c
+  stack_util/health_toolkit/src/debugInfo_syshealth.c
+  stack_util/health_toolkit/src/debugInfo_log.c
+  app_util/health_toolkit/src/debugInfo_config.c
   stack_util/lib_opt/src/ctrl_opt_rssi_monitor.c
 )

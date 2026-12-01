@@ -284,7 +284,7 @@ typedef struct
     uint8_t  numAntennas;        //!< the number of antenna elements that are available for CS tone exchanges
     uint8_t  maxAntPath;         //!< max number of antenna paths that are supported
     uint8_t  role;               //!< initiator or reflector or both
-    uint8_t  rfu0;               //!< reserved for future use
+    uint8_t  ipt;                //!< Inline PCT Transfer
     uint8_t  noFAE;              //!< No FAE
     uint8_t  chSel3c;            //!< channel selection 3c support
     uint8_t  csBasedRanging;     //!< CS based ranging
@@ -297,6 +297,11 @@ typedef struct
     uint16_t tFcsCap;            //!< tFCS Capability
     uint16_t tPmCsap;            //!< tPM Capability
     uint8_t  snrTxCap;           //!< Spec defines an additional byte for RFU
+    uint16_t tIP2IPTCap;         //!< Inline PCT Transfer timing capabilities
+    uint8_t  tSWIPT;             //!< Inline PCT Transfer switch time capability
+    uint8_t  rtt2mAAOnlyN;       //!< RTT 2M AA-only N (0 when RTT_PHY=0)
+    uint8_t  rtt2mSoundingN;     //!< RTT 2M Sounding N (0 when RTT_PHY=0)
+    uint8_t  rtt2mRandomSeqN;    //!< RTT 2M Random Sequence N (0 when RTT_PHY=0)
 } csCapabilities_t;
 
 typedef struct
@@ -309,7 +314,7 @@ typedef struct
   uint32_t maxSubEventLen;             //!< Max SubEvent Len in microseconds, range 1250us to 4s
   csACI_e  aci;                        //!< Antenna Config Index
   uint8_t  phy;                        //!< PHY
-  uint8_t  txPwrDelta;                 //!< Tx Power Delta, in signed dB
+  int8_t   txPwrDelta;                 //!< Tx Power Delta, in signed dB
   uint8_t  preferredPeerAntenna;       //!< Preferred peer Antenna
   uint8_t  snrCtrlI;                   //!< SNR Control Initiator
   uint8_t  snrCtrlR;                   //!< SNR Control Reflector
@@ -326,11 +331,12 @@ typedef struct
   uint8_t role;                      //!< Role of the device
   uint8_t rttType;                   //!< RTT type
   uint8_t csSyncPhy;                 //!< PHY for CS sync
-  csChm_t channelMap;                //!< channel map.
+  csChm_t channelMap;                //!< Channel map
   uint8_t chMRepetition;             //!< Channel map repetition
   uint8_t chSel;                     //!< Channel selection
   uint8_t ch3cShape;                 //!< 3C shape
   uint8_t ch3CJump;                  //!< 3C jump
+  uint8_t csEnhancements;            //!< bit 0 = IPT, all others are RFU
 } csConfigBuffer_t;
 
 #endif // CS_TYPES_H

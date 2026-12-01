@@ -232,4 +232,9 @@ llStatus_t OPT_LL_PadvS_GetPerodicSyncTransferInfo(uint16_t syncHandle, llPeriod
     return LL_PadvS_GetPerodicSyncTransferInfo(syncHandle, pPeriodicSyncTransferData);
 }
 
+llStatus_t OPT_LE_EXT_SetPeriodicScanSkip(uint16_t syncHandle, uint16_t newSkip)
+{
+    return LE_EXT_SetPeriodicScanSkip(syncHandle, newSkip);
+}
+
 #endif /* defined(USE_PERIODIC_SCAN) */

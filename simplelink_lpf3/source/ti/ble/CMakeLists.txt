@@ -207,6 +207,10 @@ if(CONFIG_HAS_CC23X0_SDK)
   endif()
 endif()
 
+if(CONFIG_HAS_CC23X1_SDK)
+  add_prebuilt_library(blecontroller      lib/cc23x1/ble_controller.a)
+endif()
+
 if(CONFIG_HAS_CC27XXX10_SDK OR CONFIG_HAS_CC27XXX20_SDK)
   add_prebuilt_library(blecontroller      lib/m33f/ble_controller.a)
   if(CONFIG_BT_ESL_TAG OR CONFIG_BT_ESL_AP)

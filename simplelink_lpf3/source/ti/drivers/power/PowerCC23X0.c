@@ -221,6 +221,11 @@ static PowerLPF3_LfclkQualFxn PowerLPF3_lfclkQualFxn = NULL;
  */
 static bool PowerCC23X0_hfxtCompEnabled = false;
 
+/* HFXT compensation configuration and state */
+static PowerCC23X0_hfxtConfig PowerCC23X0_hfxtCompConfig;
+static bool PowerCC23X0_hfxtCompInitialized = false;
+static bool PowerCC23X0_hfxtCompConfigured = false;
+
 /* Array to maintain constraint reference counts.
  * Declare volatile variable to ensure the toolchain does not use
  * stack for the variable and does not optimize this memory allocation away.
@@ -2148,6 +2153,66 @@ void PowerLPF3_disableHFXTCompensation(void)
     Log_printf(LogModule_Power,
                Log_INFO,
                "PowerLPF3_disableHFXTCompensation: Compensation disabled");
+}
+
+/*
+ *  ======== PowerLPF3_updateHFXTCompensation ========
+ */
+void PowerLPF3_updateHFXTCompensation(void)
+{
+    static int16_t lastTemperature;
+    uint32_t ratio;
+    int16_t currentTemperature;
+    /* Tracks whether HFXT is currently being temperature-compensated.
+     * Used to force a compensation update when temperature crosses
+     * back above the threshold, and avoid redundant register writes
+     * when temperature stays below the threshold across multiple calls.
+     */
+    static bool compensationActive = false;
+
+    /* Guard against running compensation without the required setup
+     * functions first
+     */
+    if (PowerCC23X0_hfxtCompConfigured == false || PowerCC23X0_hfxtCompInitialized == false)
+    {
+        return;
+    }
+
+    currentTemperature = Temperature_getTemperature();
+
+    /* Sanitize current temperature to fall within valid range. This ensures
+     * that 32-bit overflow does not occur in the ppm calculation below.
+     */
+    if (currentTemperature > HFXT_COMP_MAX_TEMP)
+    {
+        currentTemperature = HFXT_COMP_MAX_TEMP;
+    }
+
+    if (currentTemperature < HFXT_COMP_MIN_TEMP)
+    {
+        currentTemperature = HFXT_COMP_MIN_TEMP;
+    }
+
+    if (currentTemperature > PowerCC23X0_hfxtCompConfig.temperature.threshold)
+    {
+        if (!compensationActive ||
+            Math_ABS(currentTemperature - lastTemperature) >= PowerCC23X0_hfxtCompConfig.temperature.delta)
+        {
+            ratio = PowerCC23X0_temperatureToRatio(currentTemperature);
+            PowerCC23X0_updateHFXTRatio(ratio);
+            lastTemperature    = currentTemperature;
+            compensationActive = true;
+        }
+    }
+    else
+    {
+        if (compensationActive)
+        {
+            PowerCC23X0_updateHFXTRatio(CKMD_HFTRACKCTL_RATIO_REF48M);
+            compensationActive = false;
+        }
+        lastTemperature = currentTemperature;
+    }
 }
 
 /*

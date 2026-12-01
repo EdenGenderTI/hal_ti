@@ -79,6 +79,7 @@
 #ifndef CTRL_ADAPTIVITY_H_
 #define CTRL_ADAPTIVITY_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_scheduler.h"
 #include "ti/ble/controller/ll/ll_ae.h"
 #include "ti/ble/controller/ll/ll_padv_advertiser.h"
@@ -97,17 +98,38 @@ extern void LL_SDAA_PostProcess(void);
 extern void setSddaBleUserConfig(void);
 
 
-// Wrapper functions for the feature implementations
-uint8 OPT_LL_SDAA_ControlTxAndGetStartType(taskInfo_t* nextConnTask, taskInfo_t* secTask, uint8 startTaskType);
-taskInfo_t* OPT_LL_SDAA_GetChnlAssessmentTask(void);
-void OPT_LL_SDAA_RecordTxUsageExtAdv(advSet_t* pAdvSet);
-void OPT_LL_rclChannelAssessmentCallback(RCL_Command* cmd, LRF_Events lrfEvents, RCL_Events events);
-void OPT_LL_SDAA_RecordTxUsageConnection(llConnState_t* connPtr, uint8_t lastPayloadLen);
-void OPT_LL_SDAA_RecordTxUsagePeriodic(llPeriodicAdvSet_t* pPeriodicAdv);
-void OPT_LL_SDAA_HandleLastCmdDone(uint32 event, taskInfo_t* const pCurrTask);
-void OPT_LL_SDAA_Init(void);
-void OPT_LL_SDAA_FreeDynamicMemory(void);
-void OPT_LL_SDAA_PostProcess(void);
-void OPT_setSddaBleUserConfig(void);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_adaptivity.c), which defines CTRL_STUB_ADAPTIVITY_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_adaptivity.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_ADAPTIVITY_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK uint8 OPT_LL_SDAA_ControlTxAndGetStartType(taskInfo_t* nextConnTask, taskInfo_t* secTask, uint8 startTaskType);
+OPT_WEAK taskInfo_t* OPT_LL_SDAA_GetChnlAssessmentTask(void);
+OPT_WEAK void OPT_LL_SDAA_RecordTxUsageExtAdv(advSet_t* pAdvSet);
+OPT_WEAK void OPT_LL_rclChannelAssessmentCallback(RCL_Command* cmd, LRF_Events lrfEvents, RCL_Events events);
+OPT_WEAK void OPT_LL_SDAA_RecordTxUsageConnection(llConnState_t* connPtr, uint8_t lastPayloadLen);
+OPT_WEAK void OPT_LL_SDAA_RecordTxUsagePeriodic(llPeriodicAdvSet_t* pPeriodicAdv);
+OPT_WEAK void OPT_LL_SDAA_HandleLastCmdDone(uint32 event, taskInfo_t* const pCurrTask);
+OPT_WEAK void OPT_LL_SDAA_Init(void);
+OPT_WEAK void OPT_LL_SDAA_FreeDynamicMemory(void);
+OPT_WEAK void OPT_LL_SDAA_PostProcess(void);
+OPT_WEAK void OPT_setSddaBleUserConfig(void);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_ADAPTIVITY_H_ */

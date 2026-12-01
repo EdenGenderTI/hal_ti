@@ -146,7 +146,7 @@ extern "C"
 #define LL_STATUS_SUCCESS                              0x00U // Success
 #define LL_STATUS_ERROR_UNKNOWN_HCI_CMD                0x01 // Unknown HCI Command
 #define LL_STATUS_ERROR_UNKNOWN_CONN_HANDLE            0x02 // Unknown Connection Identifier
-#define LL_STATUS_ERROR_INACTIVE_CONNECTION            0x02 // Unknown Connection Identifier for now; may be needed for multiple connections
+#define LL_STATUS_ERROR_INACTIVE_CONNECTION            0x02U // Unknown Connection Identifier for now; may be needed for multiple connections
 #define LL_STATUS_ERROR_HW_FAILURE                     0x03 // Hardware Failure
 #define LL_STATUS_ERROR_AUTH_FAILURE                   0x05 // Authentication Failure
 #define LL_STATUS_ERROR_PIN_OR_KEY_MISSING             0x06 // Pin or Key Missing
@@ -168,7 +168,7 @@ extern "C"
 #define LL_STATUS_ERROR_FEATURE_NOT_SUPPORTED          0x11 // Unsupported Feature or Parameter Value
 #define LL_STATUS_ERROR_UNEXPECTED_PARAMETER           0x12 // Invalid HCI Command Parameters
 #define LL_STATUS_ERROR_ILLEGAL_PARAM_COMBINATION      0x12 // Invalid HCI Command Parameters
-#define LL_STATUS_ERROR_BAD_PARAMETER                  0x12 // Invalid HCI Command Parameters or 0x30: Parameter Out of Mandatory Range?
+#define LL_STATUS_ERROR_BAD_PARAMETER                  0x12U // Invalid HCI Command Parameters or 0x30: Parameter Out of Mandatory Range?
 #define LL_STATUS_ERROR_UNKNOWN_ADV_EVT_TYPE           0x12 // Invalid HCI Command Parameters or 0x30: Parameter Out of Mandatory Range?
 #define LL_STATUS_ERROR_PEER_TERM                      0x13 // Remote User Terminated Connection
 #define LL_STATUS_ERROR_PEER_DEVICE_TERM_LOW_RESOURCES 0x14 // Remote Device Terminated Connection Due To Low Resources
@@ -277,8 +277,8 @@ extern "C"
 */
 
 // LL Parameter Limits
-#define LL_ADV_CONN_INTERVAL_MIN                       32        // 20ms in 625us
-#define LL_ADV_CONN_INTERVAL_MAX                       16384     // 10.24s in 625us
+#define LL_ADV_CONN_LEGACY_INTERVAL_MIN                32        // 20ms in 625us
+#define LL_ADV_CONN_LEGACY_INTERVAL_MAX                16384     // 10.24s in 625us
 #define LL_ADV_DELAY_MIN                               0         // in ms
 #define LL_ADV_DELAY_MAX                               10        // in ms
 #define LL_SCAN_INTERVAL_MIN                           4         // 2.5ms in 625us
@@ -561,10 +561,10 @@ extern "C"
 //
 #define LL_MIN_LINK_DATA_LEN                           27U   // in bytes
 #define LL_MIN_LINK_DATA_TIME                          328U   // in us
-#define LL_MIN_LINK_DATA_TIME_CODED                    2704  // in us
+#define LL_MIN_LINK_DATA_TIME_CODED                    2704U // in us
 
 #define LL_MAX_LINK_DATA_LEN                           251U   // in bytes
-#define LL_MAX_LINK_DATA_TIME_UNCODED                  2120  // in us
+#define LL_MAX_LINK_DATA_TIME_UNCODED                  2120U // in us
 
 #define LL_MAX_LINK_DATA_TIME_CODED                    17040U // in us
 
@@ -1277,6 +1277,25 @@ void LL_InitiatorReadSupportedStates( uint8_t* states );
  * @return      LL_STATUS_SUCCESS
  */
 extern llStatus_t LL_ReadLocalSupportedFeatures( uint8 *featureSet );
+
+/*******************************************************************************
+ * @fn          LL_ReadAllLocalSupportedFeatures API
+ *
+ * @brief       Read all local supported features (pages 0-10).
+ *
+ * input parameters
+ *
+ * @param       maxPage   - Pointer to receive highest page with at least
+ *                          one bit set.
+ * @param       features  - Pointer to 248-byte buffer for feature pages.
+ *
+ * output parameters
+ *
+ * @param       None.
+ *
+ * @return      LL_STATUS_SUCCESS, LL_STATUS_ERROR_INVALID_PARAMS
+ */
+extern llStatus_t LL_ReadAllLocalSupportedFeatures( uint8 *maxPage, uint8 *features );
 
 /*******************************************************************************
  * @fn          LL_ReadLocalVersionInfo API
@@ -2003,6 +2022,26 @@ extern llStatus_t LL_StartEncrypt( uint16  connId,
  * @return      LL_STATUS_SUCCESS
  */
 extern llStatus_t LL_ReadRemoteUsedFeatures( uint16 connId );
+
+/*******************************************************************************
+ * @fn          LL_ReadAllRemoteFeatures API
+ *
+ * @brief       This API is called by the Central or Peripheral HCI to initiate
+ *              a Feature Exchange procedure for all pages (0 through N).
+ *
+ * input parameters
+ *
+ * @param       connId         - The LL connection ID.
+ * @param       pagesRequested - Highest page number the Host requires (0x00-0x0A).
+ *
+ * output parameters
+ *
+ * @param       None.
+ *
+ * @return      LL_STATUS_SUCCESS, LL_STATUS_ERROR_COMMAND_DISALLOWED,
+ *              LL_STATUS_ERROR_INACTIVE_CONNECTION
+ */
+extern llStatus_t LL_ReadAllRemoteFeatures( uint16_t connId, uint8_t pagesRequested );
 
 /*******************************************************************************
  * @fn          LL_ReadAuthPayloadTimeout API
@@ -4029,6 +4068,32 @@ void LL_ReadRemoteUsedFeaturesCompleteCback( uint8 status,
                                              uint8 *featureSet );
 
 /*******************************************************************************
+ * @fn          LL_ReadAllRemoteFeaturesCompleteCback Callback
+ *
+ * @brief       This Callback is used by the LL to indicate to the Host that
+ *              the Read All Remote Features command has completed.
+ *
+ * input parameters
+ *
+ * @param       status       - SUCCESS or error code.
+ * @param       connHandle   - The LL connection handle.
+ * @param       maxRemotePage - Highest page on remote with at least one bit set.
+ * @param       maxValidPage  - Highest page obtained from remote.
+ * @param       features     - Pointer to 248-byte feature array (all pages).
+ *
+ * output parameters
+ *
+ * @param       None.
+ *
+ * @return      None.
+ */
+void LL_ReadAllRemoteFeaturesCompleteCback( uint8_t status,
+                                            uint16_t connHandle,
+                                            uint8_t maxRemotePage,
+                                            uint8_t maxValidPage,
+                                            uint8_t *features );
+
+/*******************************************************************************
  * @fn          LL_EncLtkReqCback Callback
  *
  * @brief       This Callback is used by the LL to provide to the Host the
@@ -4795,14 +4860,17 @@ llStatus_t LL_CheckFeatureSup( uint8_t *pFeatureSet,
                                uint8_t  featureBitMask );
 
 /*******************************************************************************
- * @fn          HCI_PASTReceivedEventV1
+ * @fn          HCI_PASTReceivedEvent
  *
  * @brief       Periodic advertising sync transfer received event is used by the
  *              controller to report that it has received periodic advertising
  *              synchronization information from the device referred to by the
  *              connHandle parameter and either successfully synchronized to the
- *              periodic advertising train or timed out while attempting to sync
- *              V1 indicates that the platform does not support PAwR.
+ *              periodic advertising train or timed out while attempting to sync.
+ *              Sends the [v1] or [v2] format of the event depending on which
+ *              of LE_EVT_PADV_SYNC_TRANSFER_RECEIVED_BIT_V1/_V2 the Host has
+ *              unmasked -- [v2] (PAwR-capable) takes precedence if both are
+ *              unmasked; nothing is sent if neither is.
  *
  * @Design      BLE_LOKI-2753
  *
@@ -4819,34 +4887,7 @@ llStatus_t LL_CheckFeatureSup( uint8_t *pFeatureSet,
  *
  * @return      None
  */
-void HCI_PASTReceivedEventV1( uint8_t status, uint8_t* pPASTReceivedInfo );
-
- /*******************************************************************************
- * @fn          HCI_PASTReceivedEventV2
- *
- * @brief       Periodic advertising sync transfer received event is used by the
- *              controller to report that it has received periodic advertising
- *              synchronization information from the device referred to by the
- *              connHandle parameter and either successfully synchronized to the
- *              periodic advertising train or timed out while attempting to sync
- *              V2 indicates that the platform supports PAwR.
- *
- * @Design      BLE_LOKI-2753
- *
- * input parameters
- *
- * @param       pPASTReceivedInfo - Pointer to hold the periodic adv
- *                                  sync transfer received event
- * @param       status            - Status of the periodic adv sync
- *                                  transfer received event
- *
- * output parameters
- *
- * @param       None.
- *
- * @return      None
- */
-void HCI_PASTReceivedEventV2( uint8_t status, uint8_t* pPASTReceivedInfo );
+void HCI_PASTReceivedEvent( uint8_t status, uint8_t* pPASTReceivedInfo );
 
 #ifdef __cplusplus
 }

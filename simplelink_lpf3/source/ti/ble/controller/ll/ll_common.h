@@ -106,7 +106,7 @@ extern "C"
 #include "ti/ble/controller/ll/ll_scheduler.h"
 #include "ti/ble/controller/ll/ll_tx_power.h"
 #include "ti/ble/stack_util/health_toolkit/assert.h"
-#include "ti/ble/stack_util/health_toolkit/ble_sys_stat.h"
+
 /*******************************************************************************
  * MACROS
  */
@@ -340,8 +340,8 @@ extern "C"
 #define LL_CHANNEL_REPORTING_IND_PAYLOAD_LEN           LL_CTRL_PAYLOAD_LEN_UNDEFIEND
 #define LL_CHANNEL_STATUS_IND_PAYLOAD_LEN              LL_CTRL_PAYLOAD_LEN_UNDEFIEND
 #define LL_PERIODIC_SYNC_WR_IND_PAYLOAD_LEN            43
-#define LL_FEATURE_EXT_REQ_PAYLOAD_LEN                 LL_CTRL_PAYLOAD_LEN_UNDEFIEND
-#define LL_FEATURE_EXT_RSP_PAYLOAD_LEN                 LL_CTRL_PAYLOAD_LEN_UNDEFIEND
+#define LL_FEATURE_EXT_REQ_PAYLOAD_LEN                 27  // Opcode(1) + MaxPage(1) + PageNumber(1) + FeaturePage(24)
+#define LL_FEATURE_EXT_RSP_PAYLOAD_LEN                 27  // Opcode(1) + MaxPage(1) + PageNumber(1) + FeaturePage(24)
 #define LL_CS_CHANNEL_MAP_IND_PL_LEN                   13
 #define LL_CS_FAE_RSP_PL_LEN                           73
 #define LL_CS_FAE_REQ_PL_LEN                           1
@@ -354,6 +354,8 @@ extern "C"
 #define LL_CS_CONFIG_REQ_PL_LEN                        28
 #define LL_CS_CAPABILITIES_RSP_PAYLOAD_LEN             26
 #define LL_CS_CAPABILITIES_REQ_PAYLOAD_LEN             26
+#define LL_CS_CAPABILITIES_RSP_PAYLOAD_LEN_V2          32   /* v1(26) + T_IP2_IPT(2) + T_SW_IPT(1) + RTT_2M(3) */
+#define LL_CS_CAPABILITIES_REQ_PAYLOAD_LEN_V2          32
 #define LL_CS_SEC_RSP_PL_LEN                           21
 #define LL_CS_SEC_REQ_PL_LEN                           21
 #define LL_FRAME_SPACE_REQ_PAYLOAD_LEN                 LL_CTRL_PAYLOAD_LEN_UNDEFIEND
@@ -451,51 +453,51 @@ extern "C"
 #define LL_DATA_HCI_OVERHEAD_LENGTH                    5
 
 // Data PDU Control Packet Types - Vol 6, Part B, Section 2.4.2
-#define LL_CTRL_CONNECTION_UPDATE_IND                 0x00 // C
-#define LL_CTRL_CHANNEL_MAP_IND                       0x01 // C
-#define LL_CTRL_TERMINATE_IND                         0x02 // C, P
-#define LL_CTRL_ENC_REQ                               0x03 // C
-#define LL_CTRL_ENC_RSP                               0x04 //  , P
-#define LL_CTRL_START_ENC_REQ                         0x05 //  , P
-#define LL_CTRL_START_ENC_RSP                         0x06 // C, P
-#define LL_CTRL_UNKNOWN_RSP                           0x07 // C, P
-#define LL_CTRL_FEATURE_REQ                           0x08 // C
-#define LL_CTRL_FEATURE_RSP                           0x09 // C, P
-#define LL_CTRL_PAUSE_ENC_REQ                         0x0A // C
-#define LL_CTRL_PAUSE_ENC_RSP                         0x0B //  , P
-#define LL_CTRL_VERSION_IND                           0x0C // C, P
-#define LL_CTRL_REJECT_IND                            0x0D //  , P
-#define LL_CTRL_PERIPHERAL_FEATURE_REQ                0x0E //  , P
-#define LL_CTRL_CONNECTION_PARAM_REQ                  0x0F // C, P
-#define LL_CTRL_CONNECTION_PARAM_RSP                  0x10 //  , P
-#define LL_CTRL_REJECT_EXT_IND                        0x11 // C, P
-#define LL_CTRL_PING_REQ                              0x12 // C, P
-#define LL_CTRL_PING_RSP                              0x13 // C, P
-#define LL_CTRL_LENGTH_REQ                            0x14 // C, P
-#define LL_CTRL_LENGTH_RSP                            0x15 // C, P
-#define LL_CTRL_PHY_REQ                               0x16 // C, P
-#define LL_CTRL_PHY_RSP                               0x17 //  , P
-#define LL_CTRL_PHY_UPDATE_IND                        0x18 // C
-#define LL_CTRL_MIN_USED_CHANNELS_IND                 0x19 //  , P
-#define LL_CTRL_CTE_REQ                               0x1A // C, P
-#define LL_CTRL_CTE_RSP                               0x1B // C, P
-#define LL_CTRL_PERIODIC_SYNC_IND                     0x1C // C, P
-#define LL_CTRL_CLOCK_ACCURACY_REQ                    0x1D // Unsupported yet
-#define LL_CTRL_CLOCK_ACCURACY_RSP                    0x1E // Unsupported yet
-#define LL_CTRL_CIS_REQ                               0x1F // Unsupported yet
-#define LL_CTRL_CIS_RSP                               0x20 // Unsupported yet
-#define LL_CTRL_CIS_IND                               0x21 // Unsupported yet
-#define LL_CTRL_CIS_TERMINATE_IND                     0x22 // Unsupported yet
-#define LL_CTRL_POWER_CONTROL_REQ                     0x23 // C, P
-#define LL_CTRL_POWER_CONTROL_RSP                     0x24 // C, P
-#define LL_CTRL_POWER_CONTROL_IND                     0x25 // C, P
-#define LL_CTRL_SUBRATE_REQ                           0x26 // Unsupported yet
-#define LL_CTRL_SUBRATE_IND                           0x27 // Unsupported yet
-#define LL_CTRL_CHANNEL_REPORTING_IND                 0x28 // Unsupported yet
-#define LL_CTRL_CHANNEL_STATUS_IND                    0x29 // Unsupported yet
-#define LL_CTRL_PERIODIC_SYNC_WR_IND                  0x2A // C, P
-#define LL_CTRL_FEATURE_EXT_REQ                       0x2B // Unsupported yet
-#define LL_CTRL_FEATURE_EXT_RSP                       0x2C // Unsupported yet
+#define LL_CTRL_CONNECTION_UPDATE_IND                 0x00U // C
+#define LL_CTRL_CHANNEL_MAP_IND                       0x01U // C
+#define LL_CTRL_TERMINATE_IND                         0x02U // C, P
+#define LL_CTRL_ENC_REQ                               0x03U // C
+#define LL_CTRL_ENC_RSP                               0x04U //  , P
+#define LL_CTRL_START_ENC_REQ                         0x05U //  , P
+#define LL_CTRL_START_ENC_RSP                         0x06U // C, P
+#define LL_CTRL_UNKNOWN_RSP                           0x07U // C, P
+#define LL_CTRL_FEATURE_REQ                           0x08U // C
+#define LL_CTRL_FEATURE_RSP                           0x09U // C, P
+#define LL_CTRL_PAUSE_ENC_REQ                         0x0AU // C
+#define LL_CTRL_PAUSE_ENC_RSP                         0x0BU //  , P
+#define LL_CTRL_VERSION_IND                           0x0CU // C, P
+#define LL_CTRL_REJECT_IND                            0x0DU //  , P
+#define LL_CTRL_PERIPHERAL_FEATURE_REQ                0x0EU //  , P
+#define LL_CTRL_CONNECTION_PARAM_REQ                  0x0FU // C, P
+#define LL_CTRL_CONNECTION_PARAM_RSP                  0x10U //  , P
+#define LL_CTRL_REJECT_EXT_IND                        0x11U // C, P
+#define LL_CTRL_PING_REQ                              0x12U // C, P
+#define LL_CTRL_PING_RSP                              0x13U // C, P
+#define LL_CTRL_LENGTH_REQ                            0x14U // C, P
+#define LL_CTRL_LENGTH_RSP                            0x15U // C, P
+#define LL_CTRL_PHY_REQ                               0x16U // C, P
+#define LL_CTRL_PHY_RSP                               0x17U //  , P
+#define LL_CTRL_PHY_UPDATE_IND                        0x18U // C
+#define LL_CTRL_MIN_USED_CHANNELS_IND                 0x19U //  , P
+#define LL_CTRL_CTE_REQ                               0x1AU // C, P
+#define LL_CTRL_CTE_RSP                               0x1BU // C, P
+#define LL_CTRL_PERIODIC_SYNC_IND                     0x1CU // C, P
+#define LL_CTRL_CLOCK_ACCURACY_REQ                    0x1DU // Unsupported yet
+#define LL_CTRL_CLOCK_ACCURACY_RSP                    0x1EU // Unsupported yet
+#define LL_CTRL_CIS_REQ                               0x1FU // Unsupported yet
+#define LL_CTRL_CIS_RSP                               0x20U // Unsupported yet
+#define LL_CTRL_CIS_IND                               0x21U // Unsupported yet
+#define LL_CTRL_CIS_TERMINATE_IND                     0x22U // Unsupported yet
+#define LL_CTRL_POWER_CONTROL_REQ                     0x23U // C, P
+#define LL_CTRL_POWER_CONTROL_RSP                     0x24U // C, P
+#define LL_CTRL_POWER_CONTROL_IND                     0x25U // C, P
+#define LL_CTRL_SUBRATE_REQ                           0x26U // Unsupported yet
+#define LL_CTRL_SUBRATE_IND                           0x27U // Unsupported yet
+#define LL_CTRL_CHANNEL_REPORTING_IND                 0x28U // Unsupported yet
+#define LL_CTRL_CHANNEL_STATUS_IND                    0x29U // Unsupported yet
+#define LL_CTRL_PERIODIC_SYNC_WR_IND                  0x2AU // C, P
+#define LL_CTRL_FEATURE_EXT_REQ                       0x2BU // Unsupported yet
+#define LL_CTRL_FEATURE_EXT_RSP                       0x2CU // Unsupported yet
 #define LL_CTRL_CS_SEC_RSP                            0x2DU //  , P
 #define LL_CTRL_CS_CAPABILITIES_REQ                   0x2EU // C, P
 #define LL_CTRL_CS_CAPABILITIES_RSP                   0x2FU // C, P
@@ -510,34 +512,34 @@ extern "C"
 #define LL_CTRL_CS_CHANNEL_MAP_IND                    0x38U // C, P
 #define LL_CTRL_CS_SEC_REQ                            0x39U // C
 #define LL_CTRL_CS_TERMINATE_RSP                      0x3AU // C, P
-#define LL_CTRL_FRAME_SPACE_REQ                       0x3B  // Unsupported yet
-#define LL_CTRL_FRAME_SPACE_RSP                       0x3C  // Unsupported yet
+#define LL_CTRL_FRAME_SPACE_REQ                       0x3BU // Unsupported yet
+#define LL_CTRL_FRAME_SPACE_RSP                       0x3CU // Unsupported yet
 /* 0x3D to 0xF0 - has no definition yet at current BLE Core version */
 /* 0xF0 to 0xFB - reserved for specification development purposes   */
-#define LL_CTRL_TERMINATE_RX_WAIT_FOR_TX_ACK          0xF0
+#define LL_CTRL_TERMINATE_RX_WAIT_FOR_TX_ACK          0xF0U
 // The LL_CTRL_DUMMY_PLACE_HOLDER_TRANSMIT type is used as a place holder at the
 // Head of the control packet queue so that other control packets cannot
 // Interleave a currently executing control procedure. This entry would then be
 // Replaced with the appropriate control packet at a subsequent time. Any new
 // Control packets would remain queued behind until the current control
 // procedure completes.
-#define LL_CTRL_DUMMY_PLACE_HOLDER_TRANSMIT           0xF1
+#define LL_CTRL_DUMMY_PLACE_HOLDER_TRANSMIT           0xF1U
 // The LL_CTRL_DUMMY_PLACE_HOLDER_TX_PENDING type is used as a place holder for
 // A control packet that has already been queued for Tx, but due to a collision
 // Caused by a received packet, must be dequeued and restored at a later time
 // Without being re-queued on the Tx FIFO.
-#define LL_CTRL_DUMMY_PLACE_HOLDER_TX_PENDING         0xF2
+#define LL_CTRL_DUMMY_PLACE_HOLDER_TX_PENDING         0xF2U
 // The LL_CTRL_DUMMY_PLACE_HOLDER_RECEIVE type is used to delay the processing
 // Of a received control packet.
-#define LL_CTRL_DUMMY_PLACE_HOLDER_RECEIVE            0xF3
-#define LL_CTRL_UNDEFINED_PKT                         0xF4  // Use to indentify undefined control packets type
-#define LL_CTRL_INVALID_OPCODE                        0xF5  // Use to indentify invalid opcode control packets
-#define LL_CTRL_REVERVED1                             0xF6  // Reserved for specification development purposes
-#define LL_CTRL_REVERVED2                             0xF7  // Reserved for specification development purposes
-#define LL_CTRL_REVERVED3                             0xF8  // Reserved for specification development purposes
-#define LL_CTRL_REVERVED4                             0xF9  // Reserved for specification development purposes
-#define LL_CTRL_REVERVED5                             0xFA  // Reserved for specification development purposes
-#define LL_CTRL_REVERVED6                             0xFB  // Reserved for specification development purposes
+#define LL_CTRL_DUMMY_PLACE_HOLDER_RECEIVE            0xF3U
+#define LL_CTRL_UNDEFINED_PKT                         0xF4U // Use to indentify undefined control packets type
+#define LL_CTRL_INVALID_OPCODE                        0xF5U // Use to indentify invalid opcode control packets
+#define LL_CTRL_REVERVED1                             0xF6U // Reserved for specification development purposes
+#define LL_CTRL_REVERVED2                             0xF7U // Reserved for specification development purposes
+#define LL_CTRL_REVERVED3                             0xF8U // Reserved for specification development purposes
+#define LL_CTRL_REVERVED4                             0xF9U // Reserved for specification development purposes
+#define LL_CTRL_REVERVED5                             0xFAU // Reserved for specification development purposes
+#define LL_CTRL_REVERVED6                             0xFBU // Reserved for specification development purposes
 /* From 0xFC until 0xFF - has no definition at BLE Core 6.0 version */
 
 #define NUM_OF_CTRL_PKT                                255 // (256 possible types, 12 Reserved for specification development purposes)
@@ -578,10 +580,10 @@ extern char *llCtrl_BleLogStrings[];
 #define LL_RESERVED_CONNECTION_ID                      0x0F00
 
 // Feature Response Flag
-#define LL_FEATURE_RSP_INIT                            0
-#define LL_FEATURE_RSP_PENDING                         1
-#define LL_FEATURE_RSP_DONE                            2
-#define LL_FEATURE_RSP_FAILED                          3
+#define LL_FEATURE_RSP_INIT                            0U
+#define LL_FEATURE_RSP_PENDING                         1U
+#define LL_FEATURE_RSP_DONE                            2U
+#define LL_FEATURE_RSP_FAILED                          3U
 
 // Encryption Related
 #define LL_ENC_RAND_LEN                                8
@@ -678,8 +680,30 @@ extern char *llCtrl_BleLogStrings[];
 */
 
 // Feature Set Related
-#define LL_MAX_FEATURE_SET_SIZE                        8         // in bytes
+#define LL_MAX_FEATURE_SET_SIZE                        8         // @ref featureSet_t in bytes
+#define LL_MAX_FEATURE_EXT_SET_SIZE                    sizeof(featureSetExt_t) // @ref featureSetExt_t in bytes
 #define LL_MAX_FEATURE_BIT_NUMBER                      0x3F      // maximum bit number (63)
+#define LL_FEATURE_EXT_PAGE_SIZE                       24        // bytes per extended feature page (PDU wire format)
+#define LL_FEATURE_EXT_NUM_PAGES                       10        // number of extended pages (pages 1-10)
+#define LL_FEATURE_EXT_MAX_PAGE                        1         // max page we support (page 1)
+#define LL_FEATURE_EXT_PAGE_1                          1U        // page 1: CS, IPT extended features
+#define LL_FEATURE_EXT_PAGE_NUM_OFFSET                 1         // offset to PageNumber in EXT_REQ/RSP PDU
+#define LL_FEATURE_EXT_PAGE_DATA_OFFSET                2         // offset to FeaturePage in PDU: MaxPage(1) + PageNumber(1)
+#define LL_FEATURE_PAGE_SIZE                           8         // page 0 feature set size in bytes
+/* RAM optimization: The spec defines 24 bytes per extended feature page on the wire,
+ * but currently only byte 0-1 of page 1 have defined feature bits (CS Enhancement-1
+ * at byte 1, bit 3). We store only the first 4 bytes per page to save RAM — critical
+ * on LP_EM_CC2340R53 where we hit the RAM limit. PDU builders zero-pad back to 24
+ * bytes when transmitting. If future spec revisions define features beyond byte 3 of
+ * page 1, increase this value accordingly. */
+#define LL_FEATURE_EXT_PAGE_STORE_SIZE                 4         // stored bytes per extended page (bits 64-95)
+/* HCI callback buffer: page 0 (8 bytes) + page 1 (24 bytes on wire). Only the first
+ * LL_FEATURE_EXT_PAGE_STORE_SIZE bytes of page 1 are populated from storage; the
+ * rest is zero-filled. */
+#define LL_FEATURE_ALL_PAGES_SIZE                      (LL_FEATURE_PAGE_SIZE + LL_FEATURE_EXT_PAGE_SIZE)
+/* Full HCI feature array size: page 0 (8) + pages 1-10 (10 * 24 = 240) = 248.
+ * Used for the HCI Read All Local/Remote Features events per BT 6.0. */
+#define LL_FEATURE_TOTAL_PAGES_SIZE                    (LL_FEATURE_PAGE_SIZE + (LL_FEATURE_EXT_NUM_PAGES * LL_FEATURE_EXT_PAGE_SIZE))
 //
 #define LL_FEATURE_NONE                                0x00
 
@@ -692,77 +716,81 @@ extern char *llCtrl_BleLogStrings[];
 // whether a peer device supports any associated procedure.
 //                                                                   // "Send to Peer"
 // Byte 0
-#define LL_FEATURE_ENCRYPTION                          0x01          //     "Y"
-#define LL_FEATURE_CONN_PARAMS_REQ                     0x02          //     "Y"
-#define LL_FEATURE_REJECT_EXT_IND                      0x04          //     "Y"
-#define LL_FEATURE_SLV_FEATURES_EXCHANGE               0x08          //     "Y"
-#define LL_FEATURE_PING                                0x10          //     "O"
-#define LL_FEATURE_DATA_PACKET_LENGTH_EXTENSION        0x20          //     "Y"
-#define LL_FEATURE_PRIVACY                             0x40          //     "O"
-#define LL_FEATURE_EXTENDED_SCANNER_FILTER_POLICIES    0x80          //     "O"
+#define LL_FEATURE_ENCRYPTION                          0x01U         //     "Y"
+#define LL_FEATURE_CONN_PARAMS_REQ                     0x02U         //     "Y"
+#define LL_FEATURE_REJECT_EXT_IND                      0x04U         //     "Y"
+#define LL_FEATURE_SLV_FEATURES_EXCHANGE               0x08U         //     "Y"
+#define LL_FEATURE_PING                                0x10U         //     "O"
+#define LL_FEATURE_DATA_PACKET_LENGTH_EXTENSION        0x20U         //     "Y"
+#define LL_FEATURE_PRIVACY                             0x40U         //     "O"
+#define LL_FEATURE_EXTENDED_SCANNER_FILTER_POLICIES    0x80U         //     "O"
 // Byte 1
-#define LL_FEATURE_2M_PHY                              0x01          //     "Y"
-#define LL_FEATURE_STABLE_MODULATION_INDEX_TX          0x02          //     "Y"
-#define LL_FEATURE_STABLE_MODULATION_INDEX_RX          0x04          //     "Y"
-#define LL_FEATURE_CODED_PHY                           0x08          //     "Y"
-#define LL_FEATURE_EXTENDED_ADVERTISING                0x10          //     "O"
-#define LL_FEATURE_PERIODIC_ADVERTISING                0x20          //     "O"
-#define LL_FEATURE_CHAN_ALGO_2                         0x40          //     "Y"
-#define LL_FEATURE_LE_POWER_CLASS_1                    0x80          //     "Y"
+#define LL_FEATURE_2M_PHY                              0x01U         //     "Y"
+#define LL_FEATURE_STABLE_MODULATION_INDEX_TX          0x02U         //     "Y"
+#define LL_FEATURE_STABLE_MODULATION_INDEX_RX          0x04U         //     "Y"
+#define LL_FEATURE_CODED_PHY                           0x08U         //     "Y"
+#define LL_FEATURE_EXTENDED_ADVERTISING                0x10U         //     "O"
+#define LL_FEATURE_PERIODIC_ADVERTISING                0x20U         //     "O"
+#define LL_FEATURE_CHAN_ALGO_2                         0x40U         //     "Y"
+#define LL_FEATURE_LE_POWER_CLASS_1                    0x80U         //     "Y"
 // Byte 2
-#define LL_FEATURE_MINIMUM_NUMBER_OF_USED_CHANNELS     0x01          //     "Y"
-#define LL_FEATURE_CONNECTION_CTE_REQUEST              0x02          //     "Y"     // support CTE request procedure as initiator
-#define LL_FEATURE_CONNECTION_CTE_RESPONSE             0x04          //     "Y"     // support CTE request procedure as responder
-#define LL_FEATURE_CONNECTIONLESS_CTE_TRANSMITTER      0x08          //     "O"
-#define LL_FEATURE_CONNECTIONLESS_CTE_RECEIVER         0x10          //     "O"
-#define LL_FEATURE_ANTENNA_SWITCHING_DURING_CTE_TX     0x20          //     "O"     // support LL_FEATURE_RECEIVING_CTE and switching antennas for AoD
-#define LL_FEATURE_ANTENNA_SWITCHING_DURING_CTE_RX     0x40          //     "O"     // support LL_FEATURE_RECEIVING_CTE and switching antennas for AoA
-#define LL_FEATURE_RECEIVING_CTE                       0x80          //     "Y"     // support receiving CTE in data PDUs and IQ sampling
+#define LL_FEATURE_MINIMUM_NUMBER_OF_USED_CHANNELS     0x01U         //     "Y"
+#define LL_FEATURE_CONNECTION_CTE_REQUEST              0x02U         //     "Y"     // support CTE request procedure as initiator
+#define LL_FEATURE_CONNECTION_CTE_RESPONSE             0x04U         //     "Y"     // support CTE request procedure as responder
+#define LL_FEATURE_CONNECTIONLESS_CTE_TRANSMITTER      0x08U         //     "O"
+#define LL_FEATURE_CONNECTIONLESS_CTE_RECEIVER         0x10U         //     "O"
+#define LL_FEATURE_ANTENNA_SWITCHING_DURING_CTE_TX     0x20U         //     "O"     // support LL_FEATURE_RECEIVING_CTE and switching antennas for AoD
+#define LL_FEATURE_ANTENNA_SWITCHING_DURING_CTE_RX     0x40U         //     "O"     // support LL_FEATURE_RECEIVING_CTE and switching antennas for AoA
+#define LL_FEATURE_RECEIVING_CTE                       0x80U         //     "Y"     // support receiving CTE in data PDUs and IQ sampling
 // Byte 3
-#define LL_FEATURE_PERIODIC_ADV_SYNC_TRANSFER_SEND     0x01          //     "Y"
-#define LL_FEATURE_PERIODIC_ADV_SYNC_TRANSFER_RECV     0x02          //     "Y"
-#define LL_FEATURE_SLEEP_CLOCK_ACCURACY_UPDATES        0x04          //     "Y"
-#define LL_FEATURE_REMOTE_PUBLIC_KEY_VALIDATION        0x08          //     "N"
-#define LL_FEATURE_CONNECTED_ISOCHRONOUS_STREAM_CENTRAL 0x10         //     "Y"
-#define LL_FEATURE_CONNECTED_ISOCHRONOUS_STREAM_PERIPHERAL 0x20      //     "Y"
-#define LL_FEATURE_ISOCHRONOUS_BROADCASTER             0x40          //     "Y"
-#define LL_FEATURE_SYNCRONIZED_RECEIVER                0x80          //     "Y"
+#define LL_FEATURE_PERIODIC_ADV_SYNC_TRANSFER_SEND     0x01U         //     "Y"
+#define LL_FEATURE_PERIODIC_ADV_SYNC_TRANSFER_RECV     0x02U         //     "Y"
+#define LL_FEATURE_SLEEP_CLOCK_ACCURACY_UPDATES        0x04U         //     "Y"
+#define LL_FEATURE_REMOTE_PUBLIC_KEY_VALIDATION        0x08U         //     "N"
+#define LL_FEATURE_CONNECTED_ISOCHRONOUS_STREAM_CENTRAL 0x10U        //     "Y"
+#define LL_FEATURE_CONNECTED_ISOCHRONOUS_STREAM_PERIPHERAL 0x20U     //     "Y"
+#define LL_FEATURE_ISOCHRONOUS_BROADCASTER             0x40U         //     "Y"
+#define LL_FEATURE_SYNCRONIZED_RECEIVER                0x80U         //     "Y"
 // Byte 4
-#define LL_FEATURE_CONNECTED_ISOCHRONOUS_STREAM_HOST   0x01          //     "Y"
-#define LL_FEATURE_LE_PWR_CTRL_REQ                     0x02          //     "Y"
-#define LL_FEATURE_LE_PWR_CTRL_REQ_2                   0x04          //     "Y"
-#define LL_FEATURE_LE_PATH_LOSS_MONITORING             0x08          //     "Y"
-#define LL_FEATURE_PERIODIC_ADVERTISING_ADI_SUPPORT    0x10          //     "O"
-#define LL_FEATURE_CONNECTION_SUBRATING                0x20          //     "Y"
-#define LL_FEATURE_CONNECTION_SUBRATING_HOST_SUPPORT   0x40          //     "Y"
-#define LL_FEATURE_CHANNEL_CLASSIFICATION              0x80          //     "Y"
+#define LL_FEATURE_CONNECTED_ISOCHRONOUS_STREAM_HOST   0x01U         //     "Y"
+#define LL_FEATURE_LE_PWR_CTRL_REQ                     0x02U         //     "Y"
+#define LL_FEATURE_LE_PWR_CTRL_REQ_2                   0x04U         //     "Y"
+#define LL_FEATURE_LE_PATH_LOSS_MONITORING             0x08U         //     "Y"
+#define LL_FEATURE_PERIODIC_ADVERTISING_ADI_SUPPORT    0x10U         //     "O"
+#define LL_FEATURE_CONNECTION_SUBRATING                0x20U         //     "Y"
+#define LL_FEATURE_CONNECTION_SUBRATING_HOST_SUPPORT   0x40U         //     "Y"
+#define LL_FEATURE_CHANNEL_CLASSIFICATION              0x80U         //     "Y"
 // Byte 5
-#define LL_FEATURE_ADV_CODING_SELECTION                0x01
-#define LL_FEATURE_ADV_CODING_SELECTION_HOST_SUPPORT   0x02
-#define LL_FEATURE_DECISION_BASED                      0x04
-#define LL_FEATURE_PAWR_ADVERTISER                     0x08
-#define LL_FEATURE_PAWR_SCANNER                        0x10
-#define LL_FEATURE_RESERVED5                           0x20
-#define LL_FEATURE_CS                                  0x40
-#define LL_FEATURE_CS_HOST                             0x80
+#define LL_FEATURE_ADV_CODING_SELECTION                0x01U
+#define LL_FEATURE_ADV_CODING_SELECTION_HOST_SUPPORT   0x02U
+#define LL_FEATURE_DECISION_BASED                      0x04U
+#define LL_FEATURE_PAWR_ADVERTISER                     0x08U
+#define LL_FEATURE_PAWR_SCANNER                        0x10U
+#define LL_FEATURE_RESERVED5                           0x20U
+#define LL_FEATURE_CS                                  0x40U
+#define LL_FEATURE_CS_HOST                             0x80U
 // Byte 6
-#define LL_FEATURE_CS_TONE_QUALITY_IND                 0x01
-#define LL_FEATURE_RESERVED1                           0x02
-#define LL_FEATURE_RESERVED2                           0x04
-#define LL_FEATURE_RESERVED3                           0x08
-#define LL_FEATURE_RESERVED4                           0x10
-#define LL_FEATURE_RESERVED5                           0x20
-#define LL_FEATURE_RESERVED6                           0x40
-#define LL_FEATURE_RESERVED7                           0x80
+#define LL_FEATURE_CS_TONE_QUALITY_IND                 0x01U
+#define LL_FEATURE_RESERVED1                           0x02U
+#define LL_FEATURE_RESERVED2                           0x04U
+#define LL_FEATURE_RESERVED3                           0x08U
+#define LL_FEATURE_RESERVED4                           0x10U
+#define LL_FEATURE_RESERVED5                           0x20U
+#define LL_FEATURE_RESERVED6                           0x40U
+#define LL_FEATURE_RESERVED7                           0x80U
 // Byte 7
-#define LL_FEATURE_RESERVED0                           0x01
-#define LL_FEATURE_RESERVED1                           0x02
-#define LL_FEATURE_RESERVED2                           0x04
-#define LL_FEATURE_RESERVED3                           0x08
-#define LL_FEATURE_RESERVED4                           0x10
-#define LL_FEATURE_RESERVED5                           0x20
-#define LL_FEATURE_RESERVED6                           0x40
-#define LL_FEATURE_RESERVED7                           0x80
+#define LL_FEATURE_RESERVED0                           0x01U
+#define LL_FEATURE_RESERVED1                           0x02U
+#define LL_FEATURE_RESERVED2                           0x04U
+#define LL_FEATURE_RESERVED3                           0x08U
+#define LL_FEATURE_RESERVED4                           0x10U
+#define LL_FEATURE_RESERVED5                           0x20U
+#define LL_FEATURE_RESERVED6                           0x40U
+#define LL_FEATURE_LL_EXTENDED_FEATURE_SET             0x80U // bit 63: LL Extended Feature Set
+
+// Extended Feature Set — bits 64-127, exchanged via LL_FEATURE_EXT_REQ/RSP
+// Page 1, Byte 1 (bits 72-79):
+#define LL_FEATURE_CS_ENHANCEMENT_1                    0x08U   // bit 75: Channel Sounding Enhancement-1
 
 // Feature Set Masks
 // Note: BLE V5.0, Vol.6, Part B, Section 4.6, Table 4.4 indicates which bits
@@ -834,16 +862,24 @@ extern char *llCtrl_BleLogStrings[];
 #define LL_PHY_FASTEST_PHY                             LL_PHY_2_MBPS
 #define LL_PHY_SUPPORTED_PHYS                          (LL_PHY_1_MBPS | LL_PHY_2_MBPS | LL_PHY_CODED)
 
+// LL control-packet PHY field encoding - shared by Power Control
+// (LL_CTRL_POWER_CONTROL_REQ/IND) and CS (LL_CTRL_CS_REQ/RSP/IND) packets
+#define PHY_INVALID_CONTROLLER_DEFINE                  0x0U
+#define PHY_1M_CONTROLLER_DEFINE                       0x1U
+#define PHY_2M_CONTROLLER_DEFINE                       0x2U
+#define PHY_CODED_S8_CONTROLLER_DEFINE                 0x4U
+#define PHY_CODED_S2_CONTROLLER_DEFINE                 0x8U
+
 //
 // Control Procedure Flags
 //
 
 // Common Control Procedure Flags
-#define CLEAR_ALL_FLAGS                                0x00
-#define REJECT_EXT_IND_RECEIVED                        0x01
-#define UNKNOWN_RSP_RECEIVED                           0x02
-#define HOST_INITIATED                                 0x04
-#define NOTIFY_HOST                                    0x08
+#define CLEAR_ALL_FLAGS                                0x00U
+#define REJECT_EXT_IND_RECEIVED                        0x01U
+#define UNKNOWN_RSP_RECEIVED                           0x02U
+#define HOST_INITIATED                                 0x04U
+#define NOTIFY_HOST                                    0x08U
 
 // Use MIC In Payload
 #define MIC_NOT_ENABLED                                0
@@ -861,19 +897,19 @@ extern char *llCtrl_BleLogStrings[];
 //#define CONN_PARAM_UPDATE_ACTIVE_FLAG                0x20
 
 // V4.2 - Extended Data Length Control Procedure Specific Flags
-#define DISABLE_LEN_REQUEST                            0x10
-#define LEN_RSP_RECEIVED                               0x20
-#define UPDATE_LEN_RECEIVED                            0x40
-#define REPLACE_RX_BUFFERS                             0x80
+#define DISABLE_LEN_REQUEST                            0x10U
+#define LEN_RSP_RECEIVED                               0x20U
+#define UPDATE_LEN_RECEIVED                            0x40U
+#define REPLACE_RX_BUFFERS                             0x80U
 
 // V4.2 - Privacy V1.2 Control Procedure Specific Flags
 
 // V4.2 - Secure Connections Control Procedure Specific Flags
 
 // V5.0 - 2M and Coded PHY Control Procedure Specific Flags
-#define DISABLE_PHY_REQUEST                            0x10
-#define PHY_RSP_RECEIVED                               0x20
-#define UPDATE_PHY_RECEIVED                            0x40
+#define DISABLE_PHY_REQUEST                            0x10U
+#define PHY_RSP_RECEIVED                               0x20U
+#define UPDATE_PHY_RECEIVED                            0x40U
 
 /*
 ** Miscellaneous
@@ -913,7 +949,7 @@ extern char *llCtrl_BleLogStrings[];
 #define BLE5_RESERVED_PHY                              3
 // Rx Status
 #define BLE5_S8_PHY                                    2
-#define BLE5_S2_PHY                                    3
+#define BLE5_S2_PHY                                    3U
 //
 #define BLE5_CODING_NONE                               0
 #define BLE5_CODED_S8_DEFAULT                          0
@@ -1035,9 +1071,6 @@ extern char *llCtrl_BleLogStrings[];
 #define LL_RCL_DUPLICATE_FL_ADD              2U
 #define LL_RCL_DUPLICATE_FL_IGNORE           3U
 
-#define LL_CONN_MISS_COUNT_MARGIN            1U
-#define LL_CS_CONN_MISS_COUNT_MARGIN         5U
-
 // Optional status for update RCL filter list
 typedef enum {
     LL_RCL_UPDATE_ENTRY_SUCCESS   = 0, // Filter list Entry update was successful
@@ -1091,12 +1124,7 @@ typedef struct
   uint16 timeout;                                    // connection timeout
   uint8  periodicity;                                // preferred periodicity
   uint16 refConnEvtCount;                            // reference connection event count
-  uint16 offset0;                                    // offset 0
-  uint16 offset1;                                    // offset 1
-  uint16 offset2;                                    // offset 2
-  uint16 offset3;                                    // offset 3
-  uint16 offset4;                                    // offset 4
-  uint16 offset5;                                    // offset 5
+  uint16 offset[6];                                  // offset0..offset5
 } connParamReq_t;
 
 // Channel Map
@@ -1253,6 +1281,28 @@ typedef struct
                                                      //                    doesn't matter who initiates the procedure - the central or the peripheral.
                                                      //                    Valid in case featureRspRcved is true.
 } featureSet_t;
+
+/* Extended Feature Set Data (pages 1+).
+ * One global instance (deviceFeatureSetExt) and one per-connection.
+ *
+ * RAM optimization (LP_EM_CC2340R53 RAM limit):
+ * The LL_FEATURE_EXT_REQ/RSP PDU carries 24 bytes per page on the wire, but the
+ * spec (BT Core 6.2) only defines feature bits in the first 2 bytes of page 1.
+ * We store only LL_FEATURE_EXT_PAGE_STORE_SIZE (4) bytes per page array, saving
+ * 40 bytes per connection compared to storing the full 24-byte PDU payload.
+ * PDU builders zero-pad back to 24 bytes; PDU parsers discard bytes beyond our
+ * storage. Pages 2-10 are handled on the wire (respond with zeros) but not stored.
+ */
+typedef struct
+{
+  uint8 featureExtRspRcved:2;                           // 0-2: peer ext features state (INIT/PENDING/DONE)
+  uint8 readAllRemoteFeatPending:1;                     // flag: HCI_LE_Read_All_Remote_Features pending
+  uint8 featureExtReqPageNum:4;                         // page number from peer's EXT_REQ (0x00-0x0A)
+  uint8 pagesRequested:4;                               // pages requested by host (0x00-0x0A)
+  uint8 peerMaxPage:4;                                  // peer's MaxPage from LL_FEATURE_EXT_RSP
+  uint8 featureSetPage1[ LL_FEATURE_EXT_PAGE_STORE_SIZE ];     // active page 1 features (local AND peer)
+  uint8 peerFeatureSetPage1[ LL_FEATURE_EXT_PAGE_STORE_SIZE ]; // peer's raw page 1 features
+} featureSetExt_t;
 
 // Connection Termination
 typedef struct
@@ -1502,6 +1552,7 @@ struct llConn_t
   encInfo_t         encInfo;                            // structure that holds encryption related data
   // Feature Set
   featureSet_t      featureSetInfo;                     // feature set for this connection
+  featureSetExt_t   featureSetExtInfo;                   // extended feature set (page 1+)
   // Version Information
   verExchange_t     verExchange;                        // version information exchange
   verInfo_t         verInfo;                            // peer version information
@@ -1563,6 +1614,7 @@ struct llConn_t
   llRxData_t        rxData;                             // Receive data info
   uint8             connPriority;                       // connection priority
   uint16            connMissCount;                      // connection miss count
+  uint8             cmSilentCnt;                        // CM only: consecutive served events in which no packet was heard (saturating)
   uint8             connMinTimeExternalUpdateInd:1;     // connection external update indication for the minimum connection time.
   uint8             connMaxTimeExternalUpdateInd:1;     // connection external update indication for the maximum connection time.
   uint32            connMinTimeLength:31;               // connection minimum time length
@@ -1779,7 +1831,8 @@ extern verInfo_t     verInfo;                         // own version information
 extern dtmInfo_t     *dtmInfo;                        // direct test mode data
 extern sizeInfo_t    sizeInfo;                        // size info of various data structs
 extern buildInfo_t   buildInfo;                       // build revision data
-extern featureSet_t  deviceFeatureSet;                // device feature set
+extern featureSet_t    deviceFeatureSet;                // device feature set
+extern featureSetExt_t deviceFeatureSetExt;             // device extended feature set (page 1+)
 extern rfPathComp_t *pRfPathComp;                     // RF Tx Path Compensation data
 extern uint16        taskEndStatus;                   // radio task end status
 extern int8          rssiCorrection;                  // RSSI correction
@@ -1885,7 +1938,11 @@ bool                 llIsCtrlPktCsRelated(uint8_t opcode, uint8_t* pBuf);
 
 uint8                llPendingUpdateParam( void );
 void                 llInitFeatureSet( void );
+void                 llInitExtFeatureSet( void );
+void                 llReadAllRemoteFeaturesComplete( llConnState_t *connPtr, uint8_t status );
+void                 llReadAllRemoteFeaturesPagesOrComplete( llConnState_t *connPtr );
 void                 llRemoveFromFeatureSet( uint8 byte, uint8 feature );
+void                 llCreateCommonExtFeatureSet( llConnState_t *connPtr, uint8 *pBuf );
 void                 llConvertCtrlProcTimeoutToEvent( llConnState_t * );
 uint8                llVerifyConnParamReqParams( uint16, uint16, uint16, uint8, uint16, uint16 *);
 uint8                llValidateConnParams( llConnState_t *, uint16, uint16, uint16, uint16, uint16, uint8, uint16, uint16 *);
@@ -1929,6 +1986,9 @@ void                 llAlignToNextEvent( llConnState_t *connPtr );
 void                 llGetAdvChanPDU( uint8 *, uint8 *, uint8 *, uint8 *, uint8 *, int8 * );
 void                 llSecTaskInitiatorHandle( taskInfo_t* secTask, RCL_Command* secCmd, llConnState_t* nextConnPtr, uint32_t* timeGap, uint32_t curTime );
 void                 llUpdateTimeGapForInitiator( uint32_t* timeGap );
+uint8_t              llIsScanWindowActive( uint32_t time );
+void                 llScanSetTaskAnchorScanWindow( uint32_t absStartTime );
+void                 llScanSetRclScanWindow( uint32_t absStartTime );
 void                 llAdjustScanStartTimeForConnWindow( taskInfo_t* secTask, llConnState_t* nextConnPtr, RCL_Command* secCmd, uint32_t* timeGap, uint32_t curTime );
 void                 LL_GetConnTxUsageParams( llTxUsageParams_t *pConnTxParams );
 uint32_t             llConnCalculatePacketTime( uint16_t octets, uint8_t llPhy, uint8_t llPhyOpts );
@@ -1963,9 +2023,10 @@ void                 llCheckRxBuffers( llConnState_t *connPtr );
 void                 llReplaceRxBuffers( llConnState_t * );
 uint16               llTime2Octets( uint8, uint8, uint16, uint8 );
 uint32               llOctets2Time( uint8, uint8, uint16, uint8 );
-uint16               llSetCodedMaxTxTime( llConnState_t * );
+uint16               llSetCodedMaxTxTime( llConnState_t *connPtr );
 uint8                llVerifyCodedConnInterval( llConnState_t *, uint16 );
-llConnState_t        *llDataGetConnPtr( uint8 );
+llConnState_t        *llDataGetConnPtr( uint8_t );
+llStatus_t           llGetValidConnPtr( uint8_t connId, llConnState_t **connPtr );
 uint32_t             llGetTxQueueTotalTime(List_List   *txBuffer,
                                            uint8_t     phy,
                                            uint8_t     coding,
@@ -2069,11 +2130,6 @@ uint8                RfBleDpl_setConnPhy(uint8 connId, uint8 phy, uint8 phyOpts)
 uint8                RfBleDpl_setAdvPhy(void *pRfCmd, uint8 primPhy, uint8 secPhy);
 void                 RfBleDpl_setRangeDelay(uint8 connId, uint8 rangeDelay);
 
-#ifdef BLE_HEALTH
-// Health Toolkit api
-uint8_t llDbgInf_addSchedRec(taskInfo_t * const llTask);
-uint8_t llDbgInf_addConnTerm(uint16_t connHandle, uint8_t reasonCode);
-#endif //BLE_HEALTH
 
 // Health check api
 void llHealthUpdateWrapperForOsal(void);
@@ -2089,7 +2145,31 @@ uint8_t llCheckAdvHealth(uint32_t* currentTime, volatile uint32_t* advTime);
 bool    ll_healthCheckIsEnable( void );
 
 void llCreateCommonFeatureSet( llConnState_t *connPtr, uint8 *pBuf );
-void LL_rclAdvTxFinished( void );
+void llRecalcEffectiveLenAndNotify( llConnState_t *connPtr );
+void llParseAndClampRemoteLen( llConnState_t *connPtr, const uint8 *pBuf );
+uint8 llComputeEffectiveLenForLengthUpdate( llConnState_t *connPtr );
+
+/*******************************************************************************
+ * @fn          llCheckCurrConnPhy
+ *
+ * @brief       Compares a LL control-packet PHY field encoding - shared by
+ *              Power Control (LL_CTRL_POWER_CONTROL_REQ/IND) and CS
+ *              (LL_CTRL_CS_REQ/RSP/IND) packets - to the current active
+ *              connection PHY (LL_PHY_* encoding)
+ *
+ * input parameters
+ *
+ * @param       reqPhy     - Requested phy, PHY_*_CONTROLLER_DEFINE encoding
+ * @param       currentPhy - The current active connection phy, LL_PHY_* encoding
+ *
+ * output parameters
+ *
+ * @param       None
+ *
+ * @return      LL_STATUS_SUCCESS
+ *              LL_STATUS_ERROR_BAD_PARAMETER
+ */
+llStatus_t llCheckCurrConnPhy(uint8_t reqPhy, uint8_t currentPhy);
 
 // Tx queue api
 uint8 llQueryTxQueue(uint32 addr);
@@ -2125,14 +2205,14 @@ void llConnSetRejectIndExt(llConnState_t *connPtr, uint8 rejectOpcode, uint8 err
 // Set Connection priority
 void llConnSetConnPriority(uint16 connId, uint8 connPriority);
 
-// Set Connection Event Miss Count Margin
-uint16 llConnGetMissCountMargin();
-
 // Compares two BLE addresses by RL index or address and address type.
 bool llCompareAddresses( uint8_t *pAddr1, uint8_t addrType1,
                          uint8_t *pAddr2, uint8_t addrType2 );
 
 uint32_t llEstimateConnMinTimeLength(uint16_t connId);
+
+// Update effective data length times when PHY changes and notify host if changed
+void llUpdateDataLengthOnPhyChange(llConnState_t *connPtr, uint8 phy);
 
 // Check if a received control packet opcode is a procedure with instant
 uint8_t llIsReceivedProcedureWithInstant( uint8_t opcode );

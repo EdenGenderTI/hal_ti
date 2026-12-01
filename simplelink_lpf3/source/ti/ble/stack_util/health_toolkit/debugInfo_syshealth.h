@@ -1,15 +1,16 @@
 /******************************************************************************
 
-@file  debugInfo_errno.h
+@file  debugInfo_syshealth.h
 
-@brief This file contains the debugInfo_ernno numbers.
+@brief System/OS resource health domain internal interface for the Health
+       Toolkit Debug Info.
 
 Group: WCS, BTS
 Target Device: cc23xx
 
 ******************************************************************************
 
- Copyright (c) 2024-2026, Texas Instruments Incorporated
+ Copyright (c) 2026, Texas Instruments Incorporated
  All rights reserved.
 
  Redistribution and use in source and binary forms, with or without
@@ -44,49 +45,40 @@ Target Device: cc23xx
 
 *****************************************************************************/
 
-#ifndef DEBUGINFO_ERRNO_H
-#define DEBUGINFO_ERRNO_H
+#ifndef DEBUGINFO_SYSHEALTH_H
+#define DEBUGINFO_SYSHEALTH_H
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-
-/*********************************************************************
- * INCLUDES
- */
 #include <stdint.h>
+#include "ti/ble/stack_util/health_toolkit/debugInfo.h"
 
-/*********************************************************************
- * MACROS
- */
+#define DBGINF_SYS_SIZE_EXHAUSTED      ((uint8_t)0x00U)
+#define DBGINF_SYS_SIZE_NA             ((uint8_t)0xFEU)
+#define DBGINF_SYS_SIZE_HEALTHY        ((uint8_t)0xFFU)
+#define DBGINF_SYS_SIZE_EXHAUSTED_THRESHOLD ((uint32_t)4U)
 
-// Error numbers
-#define DBGINF_ERROR_SCHED_SUBMIT_FAILS         (uint16_t)1 //!< Scheduler post command fails
-#define DBGINF_ERROR_LL_OUT_OF_TX_MEM           (uint16_t)2 //!< Tx buffer overflow
+typedef struct DbgInf_SysHealthInfo_t_
+{
+  uint8_t  minFreeHeap;              //!< ICall heap min-free watermark, word-field
+  uint8_t  currFreeHeap;             //!< ICall heap current free, word-field
+  uint8_t  minFreeStackBleStack;     //!< BLE_Stack task min free stack, word-field
+  uint8_t  minFreeStackBleWorker;    //!< Icall_Worker task min free stack, word-field
+  uint8_t  minFreeStackBleAppUtil;   //!< BLEAppUtil task min free stack, word-field
+  uint8_t  minFreeStackApp;          //!< Application task min free stack, word-field
+} DbgInf_SysHealthInfo_t;
 
-/*********************************************************************
- * TYPEDEFS
- */
+#define DBGINF_SYS_HEALTH_HEADER_SIZE  sizeof(DbgInf_SysHealthInfo_t)
 
-/*********************************************************************
- * GLOBAL VARIABLES
- */
-
-/*********************************************************************
- * CONSTS
- */
-
-/*********************************************************************
- * FUNCTIONS
- */
-
-/*********************************************************************
-*********************************************************************/
+void     DbgInf_SysHealthInit(void);
+void     DbgInf_SysHealthClear(void);
+void*    DbgInf_SysHealthGetData(void);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* DEBUGINFO_ERRNO_H */
+#endif /* DEBUGINFO_SYSHEALTH_H */
