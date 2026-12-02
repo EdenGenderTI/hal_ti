@@ -34,6 +34,13 @@ extern "C" {
 
 
 /*
+ *  ======== ECDH ========
+ */
+extern const uint_least8_t              CONFIG_ECDH_0_CONST;
+#define CONFIG_ECDH_0                   0
+#define CONFIG_TI_DRIVERS_ECDH_COUNT    1
+
+/*
  *  ======== Board_init ========
  *  Perform all required TI-Drivers initialization
  *

@@ -18,6 +18,34 @@
 #include "ti_drivers_config.h"
 
 /*
+ *  =============================== ECDH ===============================
+ */
+
+#include <ti/drivers/ECDH.h>
+#include <ti/drivers/ecdh/ECDHLPF3SW.h>
+
+#define CONFIG_ECDH_COUNT 1
+
+ECDHLPF3SW_Object ecdhLpf3swObjects[CONFIG_ECDH_COUNT];
+
+/*
+ *  ======== ecdhLpf3swHWAttrs ========
+ */
+const ECDHLPF3SW_HWAttrs ecdhLpf3swHWAttrs[CONFIG_ECDH_COUNT] = {
+    {0},
+};
+
+const ECDH_Config ECDH_config[CONFIG_ECDH_COUNT] = {
+    {   /* CONFIG_ECDH_0 */
+        .object         = &ecdhLpf3swObjects[CONFIG_ECDH_0],
+        .hwAttrs        = &ecdhLpf3swHWAttrs[CONFIG_ECDH_0]
+    },
+};
+
+const uint_least8_t CONFIG_ECDH_0_CONST = CONFIG_ECDH_0;
+const uint_least8_t ECDH_count = CONFIG_ECDH_COUNT;
+
+/*
  *  =============================== Power ===============================
  */
 #include <ti/drivers/Power.h>
