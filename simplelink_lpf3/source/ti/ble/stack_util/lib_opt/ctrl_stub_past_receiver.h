@@ -79,6 +79,7 @@
 #ifndef CTRL_PAST_RECEIVER_H_
 #define CTRL_PAST_RECEIVER_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_padv_sync_transfer_sender.h"
 #include "ti/ble/controller/ll/ll.h"
 #include "ti/ble/controller/ll/ll_common.h"
@@ -95,15 +96,36 @@ extern void LL_PAST_R_ResetConnParamsToDefault(uint16_t connHandle);
 extern void LL_PAST_R_ProcessIndPackets(llConnState_t * connPtr, uint8_t * pControlPacket, uint8_t controlPacketType);
 
 
-// Wrapper functions for the feature implementations
-uint8_t OPT_LE_SetPASTParam(uint16_t connHandle, uint8_t mode, uint16_t skip, uint16_t syncTimeout, uint8_t cteType);
-uint8_t OPT_LE_SetDefaultPASTParam(uint8_t mode, uint16_t skip, uint16_t syncTimeout, uint8_t cteType);
-void OPT_LL_PAST_R_DynamicFree(void);
-uint8_t OPT_LL_PAST_R_Init(void);
-bool OPT_LL_PAST_R_IsEnable(void);
-void OPT_LL_PAST_R_SetFeatureBit(void);
-void OPT_LL_PAST_R_Reset(void);
-void OPT_LL_PAST_R_ResetConnParamsToDefault(uint16_t connHandle);
-void OPT_LL_PAST_R_ProcessIndPackets(llConnState_t * connPtr, uint8_t * pControlPacket, uint8_t controlPacketType);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_past_receiver.c), which defines CTRL_STUB_PAST_RECEIVER_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_past_receiver.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_PAST_RECEIVER_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK uint8_t OPT_LE_SetPASTParam(uint16_t connHandle, uint8_t mode, uint16_t skip, uint16_t syncTimeout, uint8_t cteType);
+OPT_WEAK uint8_t OPT_LE_SetDefaultPASTParam(uint8_t mode, uint16_t skip, uint16_t syncTimeout, uint8_t cteType);
+OPT_WEAK void OPT_LL_PAST_R_DynamicFree(void);
+OPT_WEAK uint8_t OPT_LL_PAST_R_Init(void);
+OPT_WEAK bool OPT_LL_PAST_R_IsEnable(void);
+OPT_WEAK void OPT_LL_PAST_R_SetFeatureBit(void);
+OPT_WEAK void OPT_LL_PAST_R_Reset(void);
+OPT_WEAK void OPT_LL_PAST_R_ResetConnParamsToDefault(uint16_t connHandle);
+OPT_WEAK void OPT_LL_PAST_R_ProcessIndPackets(llConnState_t * connPtr, uint8_t * pControlPacket, uint8_t controlPacketType);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_PAST_RECEIVER_H_ */

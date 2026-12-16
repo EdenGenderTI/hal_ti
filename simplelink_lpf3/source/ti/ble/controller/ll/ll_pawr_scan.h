@@ -155,6 +155,7 @@ typedef struct
     int32_t  *relGracefulStopTime;   // Relative soft stop time for the next periodic advertising subevent.
     uint16_t *eventCounter;          // Event counter of the next periodic advertising event.
     uint8_t  *channel;               //  Channel to use for the next periodic advertising subevent.
+    uint32_t *appliedDrift;          // Total SCA drift (RAT ticks) subtracted from absStartTime.
 } llPAwRSPostProcessOut_t;
 
 /*

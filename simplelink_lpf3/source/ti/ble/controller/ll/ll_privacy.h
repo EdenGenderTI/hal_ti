@@ -116,7 +116,7 @@
 #define INVALID_RESOLVE_LIST_INDEX   0xFFU
 #define INVALID_EXT_ACCEPT_LIST_INDEX 0
 #define MIN_RPA_TIMEOUT              0x0001 // 1s
-#define MAX_RPA_TIMEOUT              0xA1B8 // 41400s or 11.5 hours
+#define MAX_RPA_TIMEOUT              0x0E10 // 3600s or 1 hour
 #define DEFAULT_RPA_TIMEOUT          0x0384 // 900s or 15 mins
 
 // Masks for MSB of Device Address

@@ -102,6 +102,11 @@ llConnState_t* OPT_llDataGetConnPtr(uint8_t connId)
     return llDataGetConnPtr(connId);
 }
 
+llStatus_t OPT_llGetValidConnPtr(uint8_t connId, llConnState_t** connPtr)
+{
+    return llGetValidConnPtr(connId, connPtr);
+}
+
 uint8 OPT_llConnExists(uint8_t* peerAddr, uint8_t peerAddrType)
 {
     return llConnExists(peerAddr, peerAddrType);
@@ -190,6 +195,11 @@ void OPT_HCI_TL_SendDataPkt(uint8_t* pMsg)
 llStatus_t OPT_LL_RemoteConnParamReqReply(uint16_t connHandle, uint16_t connIntervalMin, uint16_t connIntervalMax, uint16_t connLatency, uint16_t connTimeout, uint16_t minLen, uint16_t maxLen)
 {
     return LL_RemoteConnParamReqReply(connHandle, connIntervalMin, connIntervalMax, connLatency, connTimeout, minLen, maxLen);
+}
+
+llStatus_t OPT_LL_RemoteConnParamReqNegReply(uint16 connId, uint8 reason)
+{
+    return LL_RemoteConnParamReqNegReply(connId, reason);
 }
 
 void OPT_ll_eccInit(void)

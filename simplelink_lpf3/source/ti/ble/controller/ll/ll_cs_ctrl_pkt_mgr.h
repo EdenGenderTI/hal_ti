@@ -185,7 +185,8 @@ uint8 llCsTransmitCsCtrlProcedure(llConnState_t* connPtr, uint8 ctrlPkt);
  *
  * input parameters
  *
- * @param       data - data pointer
+ * @param       data    - data pointer
+ * @param       connPtr - connection pointer; used to determine if v2 fields should be included
  *
  * @design      BLE_LOKI-506
  * output parameters
@@ -194,26 +195,27 @@ uint8 llCsTransmitCsCtrlProcedure(llConnState_t* connPtr, uint8 ctrlPkt);
  *
  * @return      None
  */
-void llCsSetupCapabilities(uint8* data);
+void llCsSetupCapabilities(uint8* data, llConnState_t* connPtr);
 
 /*******************************************************************************
  * @fn          llCsCalcSubEventParams
  *
  * @brief       Calculate the parameters related to subEventLen and update in
- *              the csProcedureEnable_t parameter.
+ *              the csEnableProcedureCtrlData_t parameter.
  *
  * input parameters
  *
  * @param       connPtr      - Pointer to connection
- * @param       pCsReq       - Pointer to ProcedureEnable parameter.
+ * @param       configId     - Configuration ID
+ * @param       pEnable    - Pointer to procedure data.
  *
  * output parameters
  *
- * @param       pCsReq       - Pointer to ProcedureEnable parameter.
+ * @param       pEnable    - Pointer to procedure data.
  *
  * @return      None
  */
-void llCsCalcSubEventParams(const llConnState_t* connPtr, csProcedureEnable_t *pCsReq);
+void llCsCalcSubEventParams(const llConnState_t *connPtr, uint8_t configId, csEnableProcedureCtrlData_t *pEnable);
 
 /*******************************************************************************
 * @fn          llCsCalcEventIntervalMin

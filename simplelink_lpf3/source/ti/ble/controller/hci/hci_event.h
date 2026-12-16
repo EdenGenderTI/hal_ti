@@ -385,6 +385,8 @@ extern "C"
 #define LE_EVT_PADVA_SUBEVENT_DATA_REQUEST_EVENT_BIT                 38
 #define LE_EVT_PADVA_RESPONSE_REPORT_EVENT_BIT                       39
 #define LE_EVT_ENH_CONN_COMPLETE_BIT_V2                              40
+#define LE_EVT_READ_ALL_REMOTE_FEATURES_BIT                          43
+#define LE_EVT_CS_READ_REMOTE_SUPPORTED_CAPABILITIES_V2_BIT          55
 
 // Bluetooth LE Event Mask Default Values
 #define LE_EVT_MASK_BYTE0   (LE_EVT_MASK_CONN_COMPLETE             |     \
@@ -461,6 +463,7 @@ extern "C"
 #define HCI_PADVA_SUBEVENT_DATA_REQUEST_EVENT_LEN                      4
 #define HCI_PADVA_RESPONSE_REPORT_EVENT_BASE_LEN                       5   // advHandle(1) + subevent(1) + txStatus(1) + numResponses(1)
 #define HCI_PADVA_RESPONSE_REPORT_ENTRY_BASE_LEN                       6   // txPower(1) + rssi(1) + cteType(1) + responseSlot(1) + dataStatus(1) + dataLen(1)
+#define HCI_READ_ALL_REMOTE_FEATURES_COMPLETE_EVENT_LEN                254
 #define HCI_HARDWARE_ERROR_EVENT_LEN                                   1
 #define HCI_DIRECT_TEST_END_LEN                                        3
 // Vendor Specific LE Events
@@ -475,8 +478,12 @@ extern "C"
 
 // Channel Sounding Events
 #define HCI_LE_CS_READ_REMOTE_SUPPORTED_CAPABILITIES_COMPLETE_EVENT_LEN             32
+// v2: v1 + T_IP2_IPT(2) + T_SW_IPT(1) + RTT_2M_AA_Only_N(1) + RTT_2M_Sounding_N(1) + RTT_2M_Random_Sequence_N(1)
+#define HCI_LE_CS_READ_REMOTE_SUPPORTED_CAPABILITIES_V2_COMPLETE_EVENT_LEN        38
 #define HCI_LE_CS_WRITE_CACHED_REMOTE_SUPPORTED_CAPABILITIES_COMPLETE_EVENT_LEN     3
 #define HCI_LE_CS_READ_LOCAL_SUPPORTED_CAPABILITIES_COMPLETE_EVENT_LEN              29
+// v2: v1 + T_IP2_IPT(2) + T_SW_IPT(1) + RTT_2M_AA_Only_N(1) + RTT_2M_Sounding_N(1) + RTT_2M_Random_Sequence_N(1)
+#define HCI_LE_CS_READ_LOCAL_SUPPORTED_CAPABILITIES_V2_COMPLETE_EVENT_LEN           35
 #define HCI_LE_CS_SET_DEFAULT_SETTINGS_EVENT_LEN                                    3
 #define HCI_LE_CS_WRITE_CACHED_REMOTE_FAE_TABLE_EVENT_LEN                           3
 #define HCI_LE_CS_SET_PROCEDURE_PARAMS_EVENT_LEN                                    3

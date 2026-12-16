@@ -80,6 +80,7 @@
 #define CTRL_PADV_H_
 
 #include "ti/ble/stack_util/comdef.h"
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/hci/hci.h"
 #include "ti/ble/controller/ll/ll_scheduler.h"
 #include "ti/ble/controller/ll/ll_ae.h"
@@ -122,39 +123,60 @@ extern void llExtAdvPeriodicHandler(advSet_t* pAdvSet);
 extern void llExtAdvTriggerPeriodicIfNeeded(advSet_t* pAdvSet);
 
 
-// Wrapper functions for the feature implementations
-void OPT_llSetTaskPeriodicAdv(void);
-void OPT_LL_PadvA_ClearAllSets(void);
-void OPT_LL_PadvA_SetChanMapUpdate(uint8_t set);
-void * OPT_LL_PadvA_GetNextSet(void);
-llStatus_t OPT_LL_PadvA_SetupCommand(advSet_t * pAdvSet);
-void OPT_LL_PadvA_BuildSyncInfo(advSet_t * pAdvSet, uint8_t * pBuf);
-llPeriodicAdvSet_t * OPT_LL_PadvA_GetCurrent(void);
-llPeriodicAdvSet_t * OPT_LL_PadvA_GetSetByHandle(uint8_t handle);
-taskInfo_t * OPT_llSelectTaskPeriodicAdv(uint8_t secTaskID, uint32_t timeGap);
-hciStatus_t OPT_hciCmdParserPeriodicAdv(uint8_t * pData, uint16_t cmdOpCode);
-llStatus_t OPT_LE_SetPeriodicAdvParams(uint8_t advHandle, uint16_t periodicAdvIntervalMin, uint16_t periodicAdvIntervalMax, uint16_t periodicAdvProp, uint8_t* pPAwRParams);
-llStatus_t OPT_LE_SetPeriodicAdvData(uint8_t advHandle, uint8_t operation, uint8_t dataLength, uint8_t * data);
-llStatus_t OPT_LE_SetPeriodicAdvEnable(uint8_t enable, uint8_t advHandle);
-uint8_t OPT_LL_PadvA_CompareQosPriorityToConn(llConnState_t * primConnPtr);
-uint8_t OPT_LL_PadvA_GetCurrentQOSPriority(uint8_t curllStatePriority);
-uint32_t OPT_LL_PadvA_GetCurrentTotalOtaTime(uint32_t curTotalOtaTime);
-uint8_t OPT_LL_PadvA_ValidateExtAdvParams(aeSetParamCmd_t * pCmdParams);
-uint8_t OPT_LL_PadvA_AddACADToAdv(uint8_t handle, uint8_t * pBuf, uint8 * pAcadLen);
-void OPT_LL_PadvA_SetQOSPriority(uint32_t priority, uint16_t handle);
-uint32_t OPT_llHandlePeriodicAdvEvents(uint32_t events);
-bool OPT_LL_PadvA_IsEnable(void);
-bool OPT_LL_PadvA_IsExistByHandle(uint8_t advHandle);
-void OPT_LL_PadvA_GetTxUsageParams(llTxUsageParams_t* pPeriodicTxParams);
-llPeriodicAdvSetType_e OPT_LL_PadvA_GetTypeByHandle(uint8_t advHandle);
-llStatus_t OPT_LL_PadvA_GetSyncTransferInfoByHandle(uint8_t advHandle, llPeriodicSyncTransferInfo_t* pPeriodicSyncTransferData);
-void OPT_LL_PadvA_PostProcess(void);
-void OPT_LL_PadvA_UpdateChainPacket(void);
-uint8_t OPT_LL_PadvA_GetStateByHandle(uint8_t handle);
-uint8_t OPT_LL_PadvA_GetPendingDisableFlag(uint8_t handle);
-void OPT_LL_PadvA_InitPAwRSubeventDataList(uint8_t handle);
-uint8_t OPT_LL_PadvA_TriggerCommand(advSet_t* pAdvSet, llPeriodicAdvSet_t* pPeriodicAdv);
-void OPT_llExtAdvPeriodicHandler(advSet_t* pAdvSet);
-void OPT_llExtAdvTriggerPeriodicIfNeeded(advSet_t* pAdvSet);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_padv.c), which defines CTRL_STUB_PADV_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_padv.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_PADV_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK void OPT_llSetTaskPeriodicAdv(void);
+OPT_WEAK void OPT_LL_PadvA_ClearAllSets(void);
+OPT_WEAK void OPT_LL_PadvA_SetChanMapUpdate(uint8_t set);
+OPT_WEAK void * OPT_LL_PadvA_GetNextSet(void);
+OPT_WEAK llStatus_t OPT_LL_PadvA_SetupCommand(advSet_t * pAdvSet);
+OPT_WEAK void OPT_LL_PadvA_BuildSyncInfo(advSet_t * pAdvSet, uint8_t * pBuf);
+OPT_WEAK llPeriodicAdvSet_t * OPT_LL_PadvA_GetCurrent(void);
+OPT_WEAK llPeriodicAdvSet_t * OPT_LL_PadvA_GetSetByHandle(uint8_t handle);
+OPT_WEAK taskInfo_t * OPT_llSelectTaskPeriodicAdv(uint8_t secTaskID, uint32_t timeGap);
+OPT_WEAK hciStatus_t OPT_hciCmdParserPeriodicAdv(uint8_t * pData, uint16_t cmdOpCode);
+OPT_WEAK llStatus_t OPT_LE_SetPeriodicAdvParams(uint8_t advHandle, uint16_t periodicAdvIntervalMin, uint16_t periodicAdvIntervalMax, uint16_t periodicAdvProp, uint8_t* pPAwRParams);
+OPT_WEAK llStatus_t OPT_LE_SetPeriodicAdvData(uint8_t advHandle, uint8_t operation, uint8_t dataLength, uint8_t * data);
+OPT_WEAK llStatus_t OPT_LE_SetPeriodicAdvEnable(uint8_t enable, uint8_t advHandle);
+OPT_WEAK uint8_t OPT_LL_PadvA_CompareQosPriorityToConn(llConnState_t * primConnPtr);
+OPT_WEAK uint8_t OPT_LL_PadvA_GetCurrentQOSPriority(uint8_t curllStatePriority);
+OPT_WEAK uint32_t OPT_LL_PadvA_GetCurrentTotalOtaTime(uint32_t curTotalOtaTime);
+OPT_WEAK uint8_t OPT_LL_PadvA_ValidateExtAdvParams(aeSetParamCmd_t * pCmdParams);
+OPT_WEAK uint8_t OPT_LL_PadvA_AddACADToAdv(uint8_t handle, uint8_t * pBuf, uint8 * pAcadLen);
+OPT_WEAK void OPT_LL_PadvA_SetQOSPriority(uint32_t priority, uint16_t handle);
+OPT_WEAK uint32_t OPT_llHandlePeriodicAdvEvents(uint32_t events);
+OPT_WEAK bool OPT_LL_PadvA_IsEnable(void);
+OPT_WEAK bool OPT_LL_PadvA_IsExistByHandle(uint8_t advHandle);
+OPT_WEAK void OPT_LL_PadvA_GetTxUsageParams(llTxUsageParams_t* pPeriodicTxParams);
+OPT_WEAK llPeriodicAdvSetType_e OPT_LL_PadvA_GetTypeByHandle(uint8_t advHandle);
+OPT_WEAK llStatus_t OPT_LL_PadvA_GetSyncTransferInfoByHandle(uint8_t advHandle, llPeriodicSyncTransferInfo_t* pPeriodicSyncTransferData);
+OPT_WEAK void OPT_LL_PadvA_PostProcess(void);
+OPT_WEAK void OPT_LL_PadvA_UpdateChainPacket(void);
+OPT_WEAK uint8_t OPT_LL_PadvA_GetStateByHandle(uint8_t handle);
+OPT_WEAK uint8_t OPT_LL_PadvA_GetPendingDisableFlag(uint8_t handle);
+OPT_WEAK void OPT_LL_PadvA_InitPAwRSubeventDataList(uint8_t handle);
+OPT_WEAK uint8_t OPT_LL_PadvA_TriggerCommand(advSet_t* pAdvSet, llPeriodicAdvSet_t* pPeriodicAdv);
+OPT_WEAK void OPT_llExtAdvPeriodicHandler(advSet_t* pAdvSet);
+OPT_WEAK void OPT_llExtAdvTriggerPeriodicIfNeeded(advSet_t* pAdvSet);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_PADV_H_ */

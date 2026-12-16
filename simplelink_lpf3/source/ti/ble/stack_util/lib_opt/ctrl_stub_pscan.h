@@ -80,6 +80,7 @@
 #define CTRL_PSCAN_H_
 
 #include "ti/ble/stack_util/comdef.h"
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/hci/hci.h"
 #include "ti/ble/controller/ll/ll_scheduler.h"
 #include "ti/ble/controller/ll/ll_ae.h"
@@ -116,37 +117,60 @@ extern llStatus_t LE_SetPeriodicAdvReceiveEnable(uint16 syncHandle, uint8 enable
 extern List_List* LL_PadvS_GetRxBuffers(void);
 extern llPeriodicAdvSetType_e LL_PadvS_GetPerodicTypeBySyncHandle(uint16_t syncHandle);
 extern llStatus_t LL_PadvS_GetPerodicSyncTransferInfo(uint16_t syncHandle, llPeriodicSyncTransferInfo_t* pPeriodicSyncTransferData);
+extern llStatus_t LE_EXT_SetPeriodicScanSkip(uint16_t syncHandle, uint16_t newSkip);
 
 
-// Wrapper functions for the feature implementations
-void OPT_llSetTaskPeriodicScan(void);
-taskInfo_t * OPT_llSelectTaskPeriodicScan(uint8_t secTaskID, uint32_t timeGap);
-bool OPT_LL_PadvA_CheckSyncInfoCriteria(llAdvPDUInfo * pAdvPDUInfo);
-void OPT_LL_PadvS_ProcessPeriodicSyncInfo(llAdvPDUInfo * pAdvInfo, aeExtAdvRptEvt_t * advEvent, uint32_t timeStamp);
-void OPT_LL_PadvS_PostProcess(void);
-void OPT_LL_PadvS_ProcessRxFIFO(void);
-void * OPT_LL_PadvS_FindNextSet(uint16_t scanMaxNumMiss);
-void OPT_LL_PadvS_Terminate(void);
-llPeriodicScanSet_t* OPT_LL_PadvS_GetCurrent(uint8_t state);
-llPeriodicScanSet_t* OPT_LL_PadvS_GetSetByHandle(uint16 handle);
-void OPT_LL_PadvS_ClearSets(void);
-void OPT_LL_PadvS_UpdateCmdParams(void);
-hciStatus_t OPT_hciCmdParserPeriodicScan(uint8_t * pData, uint16_t cmdOpCode);
-uint32_t OPT_LL_PadvS_ReturnCurrentSetStartTime(void);
-uint8_t OPT_LL_PadvS_CheckPriority(uint16_t taskID, uint8_t connPriority);
-bool OPT_LL_PadvS_IsEnable(void);
-taskInfo_t * OPT_llSelectTaskPeriodicScanHandle(uint32_t* timeGap, uint16_t* secTaskID);
-void OPT_llUpdatePeriodicScanTimeGap(uint16_t taskID, uint32_t* timeGap);
-llStatus_t OPT_LE_PeriodicAdvCreateSync(uint8 options, uint8 advSID, uint8 advAddrType, uint8* advAddress, uint16 skip, uint16 syncTimeout, uint8 syncCteType);
-llStatus_t OPT_LE_PeriodicAdvCreateSyncCancel(void);
-llStatus_t OPT_LE_PeriodicAdvTerminateSync(uint16 syncHandle);
-llStatus_t OPT_LE_AddDeviceToPeriodicAdvList(uint8 advAddrType, uint8* advAddress, uint8 advSID);
-llStatus_t OPT_LE_RemoveDeviceFromPeriodicAdvList(uint8 advAddrType, uint8* advAddress, uint8 advSID);
-llStatus_t OPT_LE_ClearPeriodicAdvList(void);
-llStatus_t OPT_LE_ReadPeriodicAdvListSize(uint8* listSize);
-llStatus_t OPT_LE_SetPeriodicAdvReceiveEnable(uint16 syncHandle, uint8 enable);
-List_List* OPT_LL_PadvS_GetRxBuffers(void);
-llPeriodicAdvSetType_e OPT_LL_PadvS_GetPerodicTypeBySyncHandle(uint16_t syncHandle);
-llStatus_t OPT_LL_PadvS_GetPerodicSyncTransferInfo(uint16_t syncHandle, llPeriodicSyncTransferInfo_t* pPeriodicSyncTransferData);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_pscan.c), which defines CTRL_STUB_PSCAN_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_pscan.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_PSCAN_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK void OPT_llSetTaskPeriodicScan(void);
+OPT_WEAK taskInfo_t * OPT_llSelectTaskPeriodicScan(uint8_t secTaskID, uint32_t timeGap);
+OPT_WEAK bool OPT_LL_PadvA_CheckSyncInfoCriteria(llAdvPDUInfo * pAdvPDUInfo);
+OPT_WEAK void OPT_LL_PadvS_ProcessPeriodicSyncInfo(llAdvPDUInfo * pAdvInfo, aeExtAdvRptEvt_t * advEvent, uint32_t timeStamp);
+OPT_WEAK void OPT_LL_PadvS_PostProcess(void);
+OPT_WEAK void OPT_LL_PadvS_ProcessRxFIFO(void);
+OPT_WEAK void * OPT_LL_PadvS_FindNextSet(uint16_t scanMaxNumMiss);
+OPT_WEAK void OPT_LL_PadvS_Terminate(void);
+OPT_WEAK llPeriodicScanSet_t* OPT_LL_PadvS_GetCurrent(uint8_t state);
+OPT_WEAK llPeriodicScanSet_t* OPT_LL_PadvS_GetSetByHandle(uint16 handle);
+OPT_WEAK void OPT_LL_PadvS_ClearSets(void);
+OPT_WEAK void OPT_LL_PadvS_UpdateCmdParams(void);
+OPT_WEAK hciStatus_t OPT_hciCmdParserPeriodicScan(uint8_t * pData, uint16_t cmdOpCode);
+OPT_WEAK uint32_t OPT_LL_PadvS_ReturnCurrentSetStartTime(void);
+OPT_WEAK uint8_t OPT_LL_PadvS_CheckPriority(uint16_t taskID, uint8_t connPriority);
+OPT_WEAK bool OPT_LL_PadvS_IsEnable(void);
+OPT_WEAK taskInfo_t * OPT_llSelectTaskPeriodicScanHandle(uint32_t* timeGap, uint16_t* secTaskID);
+OPT_WEAK void OPT_llUpdatePeriodicScanTimeGap(uint16_t taskID, uint32_t* timeGap);
+OPT_WEAK llStatus_t OPT_LE_PeriodicAdvCreateSync(uint8 options, uint8 advSID, uint8 advAddrType, uint8* advAddress, uint16 skip, uint16 syncTimeout, uint8 syncCteType);
+OPT_WEAK llStatus_t OPT_LE_PeriodicAdvCreateSyncCancel(void);
+OPT_WEAK llStatus_t OPT_LE_PeriodicAdvTerminateSync(uint16 syncHandle);
+OPT_WEAK llStatus_t OPT_LE_AddDeviceToPeriodicAdvList(uint8 advAddrType, uint8* advAddress, uint8 advSID);
+OPT_WEAK llStatus_t OPT_LE_RemoveDeviceFromPeriodicAdvList(uint8 advAddrType, uint8* advAddress, uint8 advSID);
+OPT_WEAK llStatus_t OPT_LE_ClearPeriodicAdvList(void);
+OPT_WEAK llStatus_t OPT_LE_ReadPeriodicAdvListSize(uint8* listSize);
+OPT_WEAK llStatus_t OPT_LE_SetPeriodicAdvReceiveEnable(uint16 syncHandle, uint8 enable);
+OPT_WEAK List_List* OPT_LL_PadvS_GetRxBuffers(void);
+OPT_WEAK llPeriodicAdvSetType_e OPT_LL_PadvS_GetPerodicTypeBySyncHandle(uint16_t syncHandle);
+OPT_WEAK llStatus_t OPT_LL_PadvS_GetPerodicSyncTransferInfo(uint16_t syncHandle, llPeriodicSyncTransferInfo_t* pPeriodicSyncTransferData);
+OPT_WEAK llStatus_t OPT_LE_EXT_SetPeriodicScanSkip(uint16_t syncHandle, uint16_t newSkip);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_PSCAN_H_ */

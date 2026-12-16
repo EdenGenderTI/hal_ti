@@ -79,6 +79,7 @@
 #ifndef CTRL_CONNECTABLE_H_
 #define CTRL_CONNECTABLE_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_common.h"
 #include "ti/ble/controller/ll/ll_ble.h"
 #include "ti/ble/controller/ll/ll_scheduler.h"
@@ -90,6 +91,7 @@
 extern llStatus_t LL_ConnActive(uint16_t connId);
 extern uint8_t llGetNextConn(void);
 extern llConnState_t* llDataGetConnPtr(uint8_t connId);
+extern llStatus_t llGetValidConnPtr(uint8_t connId, llConnState_t** connPtr);
 extern uint8 llConnExists(uint8_t* peerAddr, uint8_t peerAddrType);
 extern hciStatus_t hciCmdParserConnection(uint8_t* pData, uint16_t cmdOpCode);
 extern hciStatus_t hciCmdParserExtVendorSpecificConnection(uint8_t* pData, uint16_t cmdOpCode);
@@ -108,6 +110,7 @@ extern void LL_setComplPktsDefualtValues(void);
 extern void LL_GetNumActiveConns(uint8_t* numActiveConns);
 extern void HCI_TL_SendDataPkt(uint8_t* pMsg);
 extern llStatus_t LL_RemoteConnParamReqReply(uint16_t connHandle, uint16_t connIntervalMin, uint16_t connIntervalMax, uint16_t connLatency, uint16_t connTimeout, uint16_t minLen, uint16_t maxLen);
+extern llStatus_t LL_RemoteConnParamReqNegReply(uint16 connId, uint8 reason);
 extern void ll_eccInit(void);
 extern void llsdaaEnableConnTXData(uint16_t currConnId);
 extern void llsdaaDisableConnTXData(uint16_t connId);
@@ -115,32 +118,55 @@ extern void llConnSetRejectIndExt(llConnState_t * connPtr, uint8 rejectOpcode, u
 extern void LL_GetConnTxUsageParams(llTxUsageParams_t* pConnTxParams);
 
 
-// Wrapper functions for the feature implementations
-llStatus_t OPT_LL_ConnActive(uint16_t connId);
-uint8_t OPT_llGetNextConn(void);
-llConnState_t* OPT_llDataGetConnPtr(uint8_t connId);
-uint8 OPT_llConnExists(uint8_t* peerAddr, uint8_t peerAddrType);
-hciStatus_t OPT_hciCmdParserConnection(uint8_t* pData, uint16_t cmdOpCode);
-hciStatus_t OPT_hciCmdParserExtVendorSpecificConnection(uint8_t* pData, uint16_t cmdOpCode);
-uint8_t OPT_llRxEntryDoneEventHandleStateConnection(void);
-void OPT_llProcessTxData(void);
-void OPT_LL_RxDataCompleteCback(uint16_t connHandle, uint8_t* pBuf, uint16_t len, uint8_t fragFlag, int8_t rssi);
-uint8_t OPT_llCheckConnHealth(uint32_t* currentTime, volatile uint32_t* connTime);
-llStatus_t OPT_llDynamicAlloc_connectable(void);
-void OPT_llDynamicFree_connectable(void);
-void OPT_llChannelAlgo2SetFeatureBit(void);
-void OPT_llSchedulerConnectable(taskInfo_t* curTask);
-uint8_t OPT_llSchedulerSecondaryTasksConn(taskInfo_t* nextSecTask, void* nextSecCmd);
-uint32_t OPT_llHandleConnDisconnectedImmed(uint32_t events);
-void OPT_LL_clearAllActiveConns(void);
-void OPT_LL_setComplPktsDefualtValues(void);
-void OPT_LL_GetNumActiveConns(uint8_t* numActiveConns);
-void OPT_HCI_TL_SendDataPkt(uint8_t* pMsg);
-llStatus_t OPT_LL_RemoteConnParamReqReply(uint16_t connHandle, uint16_t connIntervalMin, uint16_t connIntervalMax, uint16_t connLatency, uint16_t connTimeout, uint16_t minLen, uint16_t maxLen);
-void OPT_ll_eccInit(void);
-void OPT_llsdaaEnableConnTXData(uint16_t currConnId);
-void OPT_llsdaaDisableConnTXData(uint16_t connId);
-void OPT_llConnSetRejectIndExt(llConnState_t * connPtr, uint8 rejectOpcode, uint8 errorCode);
-void OPT_LL_GetConnTxUsageParams(llTxUsageParams_t* pConnTxParams);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_connectable.c), which defines CTRL_STUB_CONNECTABLE_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_connectable.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_CONNECTABLE_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK llStatus_t OPT_LL_ConnActive(uint16_t connId);
+OPT_WEAK uint8_t OPT_llGetNextConn(void);
+OPT_WEAK llConnState_t* OPT_llDataGetConnPtr(uint8_t connId);
+OPT_WEAK llStatus_t OPT_llGetValidConnPtr(uint8_t connId, llConnState_t** connPtr);
+OPT_WEAK uint8 OPT_llConnExists(uint8_t* peerAddr, uint8_t peerAddrType);
+OPT_WEAK hciStatus_t OPT_hciCmdParserConnection(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK hciStatus_t OPT_hciCmdParserExtVendorSpecificConnection(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK uint8_t OPT_llRxEntryDoneEventHandleStateConnection(void);
+OPT_WEAK void OPT_llProcessTxData(void);
+OPT_WEAK void OPT_LL_RxDataCompleteCback(uint16_t connHandle, uint8_t* pBuf, uint16_t len, uint8_t fragFlag, int8_t rssi);
+OPT_WEAK uint8_t OPT_llCheckConnHealth(uint32_t* currentTime, volatile uint32_t* connTime);
+OPT_WEAK llStatus_t OPT_llDynamicAlloc_connectable(void);
+OPT_WEAK void OPT_llDynamicFree_connectable(void);
+OPT_WEAK void OPT_llChannelAlgo2SetFeatureBit(void);
+OPT_WEAK void OPT_llSchedulerConnectable(taskInfo_t* curTask);
+OPT_WEAK uint8_t OPT_llSchedulerSecondaryTasksConn(taskInfo_t* nextSecTask, void* nextSecCmd);
+OPT_WEAK uint32_t OPT_llHandleConnDisconnectedImmed(uint32_t events);
+OPT_WEAK void OPT_LL_clearAllActiveConns(void);
+OPT_WEAK void OPT_LL_setComplPktsDefualtValues(void);
+OPT_WEAK void OPT_LL_GetNumActiveConns(uint8_t* numActiveConns);
+OPT_WEAK void OPT_HCI_TL_SendDataPkt(uint8_t* pMsg);
+OPT_WEAK llStatus_t OPT_LL_RemoteConnParamReqReply(uint16_t connHandle, uint16_t connIntervalMin, uint16_t connIntervalMax, uint16_t connLatency, uint16_t connTimeout, uint16_t minLen, uint16_t maxLen);
+OPT_WEAK llStatus_t OPT_LL_RemoteConnParamReqNegReply(uint16 connId, uint8 reason);
+OPT_WEAK void OPT_ll_eccInit(void);
+OPT_WEAK void OPT_llsdaaEnableConnTXData(uint16_t currConnId);
+OPT_WEAK void OPT_llsdaaDisableConnTXData(uint16_t connId);
+OPT_WEAK void OPT_llConnSetRejectIndExt(llConnState_t * connPtr, uint8 rejectOpcode, uint8 errorCode);
+OPT_WEAK void OPT_LL_GetConnTxUsageParams(llTxUsageParams_t* pConnTxParams);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_CONNECTABLE_H_ */

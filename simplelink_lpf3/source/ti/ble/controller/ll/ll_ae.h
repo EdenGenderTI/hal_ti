@@ -431,7 +431,7 @@
 // Max adv sets to store their scan report state in parallel
 #define EXT_SCAN_STATE_LIST_MAX_ENTRIES                     6
 
-#define AE_EXT_SCAN_DURATION_DISABLED                       0
+#define AE_EXT_SCAN_DURATION_INFINITE                       0
 #define AE_EXT_SCAN_MIN_DURATION                            1      // in 10ms units = 10ms
 #define AE_EXT_SCAN_MAX_DURATION                            0xFFFF // in 10ms units = 655.35s
 
@@ -1479,6 +1479,7 @@ struct sortedAdv_t
 {
   advSet_t    *AdvEntry;
   uint16       timeConsume;
+  uint8        consecutiveMisses;             // times ADV was skipped by connection collision
   uint32       timeScheduled;                 // last successful scheduled start time
   sortedAdv_t *next;
 };
@@ -1504,8 +1505,8 @@ typedef struct
   uint8        paramValid;                          // flag to indicate parameters are valid
   uint8        scanMode;                            // flag to indicate if currently scanning
   //
-  uint32       scanStartTime;                       // start time of scanner event
-  uint32       scanEndTime;                         // absolute deadline of the current scan window
+  uint32_t     scanStartTime;                       // absolute start time of the current scan window
+  uint32_t     scanEndTime;                         // absolute deadline of the current scan window
   uint32       scanPeriodLeft;                      // Period - Duration
   uint8        scanStartState;                      // flag to indicate start state
   uint8        timingFlag;                          // flag to indicate duration or period end
@@ -1637,7 +1638,7 @@ extern uint8           aeCurAdvEnableHandle;
 extern uint8           aeCurConnHandle;
 extern uint8           aePeripheralSCA;
 
-extern extScanInfo_t  *extScanInfo;
+extern extScanInfo_t  *pExtScanInfo;
 
 extern uint8           extScanIndex;
 extern uint16          extScanNumMissed;
@@ -1650,7 +1651,7 @@ extern RCL_StatsAdvScanInit extScanOutput;
 
 extern uint8           extScanChanMap;
 
-extern extInitInfo_t  *extInitInfo;
+extern extInitInfo_t  *pExtInitInfo;
 extern uint8           extInitIndex;
 
 extern RCL_CmdBle5Initiator  extInitCmd;
@@ -1749,7 +1750,7 @@ extern void          llSetAETimeConsume( sortedAdv_t *aeNode );
 uint16_t             llCalculateTotalExtAdvTime( sortedAdv_t *aeNode );
 extern sortedAdv_t  *llDetachNode( sortedAdv_t *aeNode );
 extern llStatus_t    llAddAdvSortedEntry( advSet_t *pAdvSet, sortedAdv_t** newNode, uint32 *pAdvStartTime );
-extern void          llRemoveAdvSortedEntry( advSet_t *pAdvSet );
+extern void          llRemoveAdvSortedEntry( void );
 extern void          llAllocRfMem( advSet_t * );
 extern llStatus_t    llBuildExtAdvPacket(aePacket *pPkt, comExtPktFormat_t *comPkt, uint8_t pktType, uint8_t payloadLen, uint8_t peerAddrType, uint8_t ownAddrType);
 extern llStatus_t    llAddExtAdvPacketToTx(advSet_t *pAdvSet, uint8_t pktType, uint8_t payloadLen);
@@ -1761,8 +1762,8 @@ extern llStatus_t    llSetupExtAdvLegacy( advSet_t * );
 void                 llupdateAdvCmdForHDC( advSet_t *pAdvSet, aeLegacyRf_t *pRf );
 extern llStatus_t    llGetNextOrPreviousExtScanChannelIndex( uint8 );
 extern uint8         llGetFirstExtScanChannelIndex( void );
-extern llStatus_t    llSetupExtScan( void );
-extern void          llSetupExtInit( uint8 );
+extern llStatus_t    llSetupExtScan( uint32_t scanStartTime );
+extern void          llSetupExtInit( llConnState_t * );
 extern void          llSetupExtData( advSet_t * );
 extern void          llSetupExtHdr( advSet_t *, uint8, uint16 );
 extern uint8         llGetExtHdrLen( uint8, uint8);

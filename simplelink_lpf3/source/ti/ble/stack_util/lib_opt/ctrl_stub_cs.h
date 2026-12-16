@@ -79,11 +79,13 @@
 #ifndef CTRL_CS_H_
 #define CTRL_CS_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_cs_mgr.h"
 #include "ti/ble/controller/ll/ll_cs_procedure.h"
 #include "ti/ble/controller/ll/ll_cs_ctrl_pkt_mgr.h"
 #include "ti/ble/controller/ll/ll_cs_rcl.h"
 #include "ti/ble/controller/ll/ll_cs_handover.h"
+#include "ti/ble/controller/ll/ll_cs_db.h"
 
 // Function prototypes for the actual implementations
 extern csStatus_e LL_CS_ReadLocalSupportedCapabilites(llCsCapabilities_t* pLocalCapabilities);
@@ -91,7 +93,6 @@ extern csStatus_e LL_CS_ReadRemoteSupportedCapabilities(uint16_t connId);
 extern csStatus_e LL_CS_WriteCachedRemoteSupportedCapabilities(uint16_t connId, llCsCapabilities_t* pPeerCapabilitiesRaw);
 extern csStatus_e LL_CS_CreateConfig(uint16_t connId, const csConfigurationSet_t* pConfig, uint8_t createContext);
 extern csStatus_e LL_CS_RemoveConfig(uint16_t connId, uint8_t configId);
-extern csStatus_e LL_CS_GetConfig(uint16_t connId, uint8_t configId, csConfigurationSet_t* pConfig);
 extern csStatus_e LL_CS_SecurityEnable(uint16_t connId);
 extern csStatus_e LL_CS_SetDefaultSettings(uint16_t connId, csDefaultSettings_t* defaultSettings);
 extern csStatus_e LL_CS_ReadLocalFAETable(csFaeTbl_t* pFaeTable);
@@ -124,58 +125,80 @@ extern RCL_Handle llScheduler_getHandle(uint16_t taskID);
 extern void llCsPrecal_postProcess(void);
 extern csStatus_e LL_CS_Handover_CnParseCnData(uint16 connHandle, const uint8_t * pParams);
 extern void LL_CS_Handover_SnPopulateSnData(uint16 connHandle, uint8_t * pParams);
-extern uint16 llConnGetMissCountMargin(void);
 extern bool LL_CS_isCsInProgress(uint16_t connId);
 extern bool llCsIsChannelClassificationAllowed(uint32_t currentTime);
 extern uint32_t LL_CS_Handover_SnGetSNDataSize(uint16 connHandle);
 extern void llCsPrecal_clear(void);
-extern uint8_t LL_CS_GetTswByACI(csACI_e ACI, uint8_t initTsw, uint8_t reflTsw);
+extern uint8_t LL_CS_GetTswByACI(csACI_e ACI, uint8_t initTsw, uint8_t reflTsw, uint8_t reflTswIpt, bool ipt);
+extern const csConfigurationSet_t* llCsDbGetConfiguration(uint16 connId, uint8 configId);
+extern uint32_t llCsGetConnTimeLimit(llConnState_t* connPtr);
 
 
-// Wrapper functions for the feature implementations
-csStatus_e OPT_LL_CS_ReadLocalSupportedCapabilites(llCsCapabilities_t* pLocalCapabilities);
-csStatus_e OPT_LL_CS_ReadRemoteSupportedCapabilities(uint16_t connId);
-csStatus_e OPT_LL_CS_WriteCachedRemoteSupportedCapabilities(uint16_t connId, llCsCapabilities_t* pPeerCapabilitiesRaw);
-csStatus_e OPT_LL_CS_CreateConfig(uint16_t connId, const csConfigurationSet_t* pConfig, uint8_t createContext);
-csStatus_e OPT_LL_CS_RemoveConfig(uint16_t connId, uint8_t configId);
-csStatus_e OPT_LL_CS_GetConfig(uint16_t connId, uint8_t configId, csConfigurationSet_t* pConfig);
-csStatus_e OPT_LL_CS_SecurityEnable(uint16_t connId);
-csStatus_e OPT_LL_CS_SetDefaultSettings(uint16_t connId, csDefaultSettings_t* defaultSettings);
-csStatus_e OPT_LL_CS_ReadLocalFAETable(csFaeTbl_t* pFaeTable);
-csStatus_e OPT_LL_CS_ReadRemoteFAETable(uint16_t connId);
-csStatus_e OPT_LL_CS_WriteCachedRemoteFAETable(uint16_t connId, int8* pFaeTbl);
-csStatus_e OPT_LL_CS_SetChannelClassification(uint8_t* pChannelClassification);
-csStatus_e OPT_LL_CS_GetRole(uint16_t connId, uint8_t configId, uint8_t* role);
-csStatus_e OPT_LL_CS_SetProcedureParameters(uint16_t connId, uint8_t configId, csProcedureParams_t* csProcParams);
-csStatus_e OPT_LL_CS_ProcedureEnable(uint16_t connId, uint8_t configId, uint8_t enable);
-csStatus_e OPT_llCsReceiveCsControlPacket(uint8_t ctrlType, llConnState_t* connPtr, uint8_t* pBuf);
-uint8_t OPT_llCsTransmitCsCtrlProcedure(llConnState_t* connPtr, uint8_t ctrlPkt);
-uint8_t OPT_llCsInitPrecal(void);
-void OPT_llCsReset(void);
-bool OPT_llCsDbIsCsCtrlProcedureInProgress(uint16_t connId);
-uint8_t OPT_llCsInit(void);
-void OPT_llCsClearConnProcedures(uint16_t connId);
-void OPT_llCsFreeAll(void);
-void OPT_llCsSetFeatureBit(void);
-void OPT_llCsStartProcedure(llConnState_t* connPtr);
-void OPT_llCsSubevent_PostProcess(void);
-void OPT_llCsSteps_PostProcess(void);
-void OPT_llCsCurrSubEventCont_PostProcess(void);
-void OPT_llCsNextSubEvent_PostProcess(void);
-void OPT_llCsResults_PostProcess(void);
-void OPT_llCsProcedureError(void);
-RCL_Command* OPT_llScheduler_FindPrimStartType(const taskInfo_t* pNextConnTask, uint8_t* startType);
-uint32_t OPT_llScheduler_getSwitchTime(uint16_t taskID);
-uint8_t OPT_hciCmdParserChannelSounding(uint8_t* pData, uint16_t cmdOpCode);
-RCL_Handle OPT_llScheduler_getHandle(uint16_t taskID);
-void OPT_llCsPrecal_postProcess(void);
-csStatus_e OPT_LL_CS_Handover_CnParseCnData(uint16 connHandle, const uint8_t * pParams);
-void OPT_LL_CS_Handover_SnPopulateSnData(uint16 connHandle, uint8_t * pParams);
-uint16 OPT_llConnGetMissCountMargin(void);
-bool OPT_LL_CS_isCsInProgress(uint16_t connId);
-bool OPT_llCsIsChannelClassificationAllowed(uint32_t currentTime);
-uint32_t OPT_LL_CS_Handover_SnGetSNDataSize(uint16 connHandle);
-void OPT_llCsPrecal_clear(void);
-uint8_t OPT_LL_CS_GetTswByACI(csACI_e ACI, uint8_t initTsw, uint8_t reflTsw);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_cs.c), which defines CTRL_STUB_CS_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_cs.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_CS_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK csStatus_e OPT_LL_CS_ReadLocalSupportedCapabilites(llCsCapabilities_t* pLocalCapabilities);
+OPT_WEAK csStatus_e OPT_LL_CS_ReadRemoteSupportedCapabilities(uint16_t connId);
+OPT_WEAK csStatus_e OPT_LL_CS_WriteCachedRemoteSupportedCapabilities(uint16_t connId, llCsCapabilities_t* pPeerCapabilitiesRaw);
+OPT_WEAK csStatus_e OPT_LL_CS_CreateConfig(uint16_t connId, const csConfigurationSet_t* pConfig, uint8_t createContext);
+OPT_WEAK csStatus_e OPT_LL_CS_RemoveConfig(uint16_t connId, uint8_t configId);
+OPT_WEAK csStatus_e OPT_LL_CS_SecurityEnable(uint16_t connId);
+OPT_WEAK csStatus_e OPT_LL_CS_SetDefaultSettings(uint16_t connId, csDefaultSettings_t* defaultSettings);
+OPT_WEAK csStatus_e OPT_LL_CS_ReadLocalFAETable(csFaeTbl_t* pFaeTable);
+OPT_WEAK csStatus_e OPT_LL_CS_ReadRemoteFAETable(uint16_t connId);
+OPT_WEAK csStatus_e OPT_LL_CS_WriteCachedRemoteFAETable(uint16_t connId, int8* pFaeTbl);
+OPT_WEAK csStatus_e OPT_LL_CS_SetChannelClassification(uint8_t* pChannelClassification);
+OPT_WEAK csStatus_e OPT_LL_CS_GetRole(uint16_t connId, uint8_t configId, uint8_t* role);
+OPT_WEAK csStatus_e OPT_LL_CS_SetProcedureParameters(uint16_t connId, uint8_t configId, csProcedureParams_t* csProcParams);
+OPT_WEAK csStatus_e OPT_LL_CS_ProcedureEnable(uint16_t connId, uint8_t configId, uint8_t enable);
+OPT_WEAK csStatus_e OPT_llCsReceiveCsControlPacket(uint8_t ctrlType, llConnState_t* connPtr, uint8_t* pBuf);
+OPT_WEAK uint8_t OPT_llCsTransmitCsCtrlProcedure(llConnState_t* connPtr, uint8_t ctrlPkt);
+OPT_WEAK uint8_t OPT_llCsInitPrecal(void);
+OPT_WEAK void OPT_llCsReset(void);
+OPT_WEAK bool OPT_llCsDbIsCsCtrlProcedureInProgress(uint16_t connId);
+OPT_WEAK uint8_t OPT_llCsInit(void);
+OPT_WEAK void OPT_llCsClearConnProcedures(uint16_t connId);
+OPT_WEAK void OPT_llCsFreeAll(void);
+OPT_WEAK void OPT_llCsSetFeatureBit(void);
+OPT_WEAK void OPT_llCsStartProcedure(llConnState_t* connPtr);
+OPT_WEAK void OPT_llCsSubevent_PostProcess(void);
+OPT_WEAK void OPT_llCsSteps_PostProcess(void);
+OPT_WEAK void OPT_llCsCurrSubEventCont_PostProcess(void);
+OPT_WEAK void OPT_llCsNextSubEvent_PostProcess(void);
+OPT_WEAK void OPT_llCsResults_PostProcess(void);
+OPT_WEAK void OPT_llCsProcedureError(void);
+OPT_WEAK RCL_Command* OPT_llScheduler_FindPrimStartType(const taskInfo_t* pNextConnTask, uint8_t* startType);
+OPT_WEAK uint32_t OPT_llScheduler_getSwitchTime(uint16_t taskID);
+OPT_WEAK uint8_t OPT_hciCmdParserChannelSounding(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK RCL_Handle OPT_llScheduler_getHandle(uint16_t taskID);
+OPT_WEAK void OPT_llCsPrecal_postProcess(void);
+OPT_WEAK csStatus_e OPT_LL_CS_Handover_CnParseCnData(uint16 connHandle, const uint8_t * pParams);
+OPT_WEAK void OPT_LL_CS_Handover_SnPopulateSnData(uint16 connHandle, uint8_t * pParams);
+OPT_WEAK bool OPT_LL_CS_isCsInProgress(uint16_t connId);
+OPT_WEAK bool OPT_llCsIsChannelClassificationAllowed(uint32_t currentTime);
+OPT_WEAK uint32_t OPT_LL_CS_Handover_SnGetSNDataSize(uint16 connHandle);
+OPT_WEAK void OPT_llCsPrecal_clear(void);
+OPT_WEAK uint8_t OPT_LL_CS_GetTswByACI(csACI_e ACI, uint8_t initTsw, uint8_t reflTsw, uint8_t reflTswIpt, bool ipt);
+OPT_WEAK const csConfigurationSet_t* OPT_llCsDbGetConfiguration(uint16 connId, uint8 configId);
+OPT_WEAK uint32_t OPT_llCsGetConnTimeLimit(llConnState_t* connPtr);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_CS_H_ */

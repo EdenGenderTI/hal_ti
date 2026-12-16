@@ -170,7 +170,6 @@ typedef struct llPeriodicScanSet_t
   uint16                            eventCounter;          // incremental counter for each periodic event
   uint16                            numMissed;             // number of consecutive missed periodic events
   uint16                            chanMapUpdateEvent;    // channel map update instant
-  int16                             driftFactor;           // drift time in RAT ticks per event (negative or positive value depends on the drift direction)
   uint8                             state;                 // periodic advertising scanner status
   uint8                             phy;                   // advertiser phy
   uint8                             reportEnable;          // send scan report to host flag
@@ -184,6 +183,9 @@ typedef struct llPeriodicScanSet_t
   uint8                             priority;              // priority as a secondary task.
   uint8_t                           advAIsResolved;        // indicates if the advertiser's address is resolved
   uint8_t*                          pPAwRParams;           // pPAwR params (if supported).
+  uint8_t                           IsNewSkipPending;      // Indicates skip parameter was changed but RCL command was not rescheduled (status was Idle). In descheduled mode, skip is applied immediately. In idle state, new skip is saved and flag is raised for later application.
+  uint16                            oldSkip;               // Previous skip value, saved for window-widening undo
+  uint32_t                          appliedDrift;          // total SCA drift (RAT ticks) subtracted from absStartTime in last post-processing; used to undo window-widening on skip change
 } llPeriodicScanSet_t;
 
 typedef struct llPeriodicAcceptListItem_t
@@ -804,6 +806,32 @@ void LL_PadvS_UnregisterCB( void );
  *              otherwise UFAILURE.
  */
 uint8_t LL_PadvS_SetAdvASyncCmd( uint8_t *advAddress, uint8_t advAddrType );
+
+/*******************************************************************************
+ * @fn          LE_EXT_SetPeriodicScanSkip
+ *
+ * @brief       This function sets the skip parameterof an already-established Periodic
+ *              Scan or PAwR sync at runtime, without tearing down the sync.
+ *              In Scheduled state with valid command status: skip applied immediately.
+ *              In Idle state: skip value saved and IsNewSkipPending flag set for later application.
+ *              In other states (Active, missed events): skip saved and post-processing applies it on next cycle. The requested skip value is clamped to the same supervision-timeout limit used at sync creation, so the actual skip set may be lower than requested if the requested value would exceed the limit.
+ *              If missed events are being recovered (numMissed > 0),
+ *              the skip change is held until the next fully synced event
+ *              to ensure timing is stable before re-applying window widening.
+ *
+ * @Design      BLE_LOKI-4484
+ *
+ * input parameters
+ *
+ * @param       syncHandle - Handle of the active periodic sync to update.
+ * @param       requestedSkip - new requested skip value (0..PERIODIC_SCAN_CREATE_SYNC_SKIP_MAX_VAL).
+ *
+ * @return      LL_STATUS_SUCCESS                    - In Scheduled state return success If skip was set succesfully otherwise success returnes if a flag was raised that a skip is pending
+ *              LL_STATUS_ERROR_UNKNOWN_CONN_HANDLE  - syncHandle not found
+ *              LL_STATUS_ERROR_COMMAND_DISALLOWED   - periodic scan not in SYNCED state
+ *              LL_STATUS_ERROR_BAD_PARAMETER        - requestedSkip exceeds spec limit
+ */
+llStatus_t LE_EXT_SetPeriodicScanSkip( uint16_t syncHandle, uint16_t requestedSkip );
 
 #ifdef __cplusplus
 }

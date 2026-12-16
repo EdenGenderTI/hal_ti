@@ -79,6 +79,7 @@
 #ifndef CTRL_CS_TEST_H_
 #define CTRL_CS_TEST_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_cs_mgr.h"
 #include "ti/ble/controller/ll/ll_cs_procedure.h"
 #include "ti/ble/controller/ll/ll_cs_ctrl_pkt_mgr.h"
@@ -96,15 +97,36 @@ extern void llCsGetRandomSequenceWrapper(uint16_t connId, uint8_t csRole, uint32
 extern uint8_t llCsGetToneExtentionWrapper(uint16_t connId);
 
 
-// Wrapper functions for the feature implementations
-csStatus_e OPT_LL_CS_Test(csTestParams_t* pParams);
-csStatus_e OPT_LL_CS_TestEnd(void);
-void OPT_HCI_CS_TestEndCompleteCback(uint8_t status);
-uint8_t OPT_llCsInitChanIdxArrWrapper(uint16_t connId, uint8_t configId);
-uint8_t OPT_llCsSelectStepChanWrapper(uint16_t connId, uint8_t configId, uint8_t stepMode);
-uint8_t OPT_llCsGetNextAntennaPermutationWrapper(uint16_t connId, csACI_e ACI);
-void OPT_llCsSelectAAWrapper(uint16_t connId, uint8_t csRole, uint32_t* aaRx, uint32_t* aaTx);
-void OPT_llCsGetRandomSequenceWrapper(uint16_t connId, uint8_t csRole, uint32_t* pTx, uint32_t* pRx, uint8_t plLen);
-uint8_t OPT_llCsGetToneExtentionWrapper(uint16_t connId);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_cs_test.c), which defines CTRL_STUB_CS_TEST_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_cs_test.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_CS_TEST_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK csStatus_e OPT_LL_CS_Test(csTestParams_t* pParams);
+OPT_WEAK csStatus_e OPT_LL_CS_TestEnd(void);
+OPT_WEAK void OPT_HCI_CS_TestEndCompleteCback(uint8_t status);
+OPT_WEAK uint8_t OPT_llCsInitChanIdxArrWrapper(uint16_t connId, uint8_t configId);
+OPT_WEAK uint8_t OPT_llCsSelectStepChanWrapper(uint16_t connId, uint8_t configId, uint8_t stepMode);
+OPT_WEAK uint8_t OPT_llCsGetNextAntennaPermutationWrapper(uint16_t connId, csACI_e ACI);
+OPT_WEAK void OPT_llCsSelectAAWrapper(uint16_t connId, uint8_t csRole, uint32_t* aaRx, uint32_t* aaTx);
+OPT_WEAK void OPT_llCsGetRandomSequenceWrapper(uint16_t connId, uint8_t csRole, uint32_t* pTx, uint32_t* pRx, uint8_t plLen);
+OPT_WEAK uint8_t OPT_llCsGetToneExtentionWrapper(uint16_t connId);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_CS_TEST_H_ */

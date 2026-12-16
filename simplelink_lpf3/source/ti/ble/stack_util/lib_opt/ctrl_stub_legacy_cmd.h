@@ -79,6 +79,7 @@
 #ifndef CTRL_LEGACY_CMD_H_
 #define CTRL_LEGACY_CMD_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/hci/hci.h"
 #include "ti/ble/controller/hci/hci_cmd_parser_legacy.h"
 
@@ -89,10 +90,31 @@ extern void HCI_LegacyCmd_Reset(void);
 extern uint8_t processLegacyAdvCmd(uint8_t* param, uint16_t cmdOpCode);
 
 
-// Wrapper functions for the feature implementations
-hciStatus_t OPT_hciCmdParserLegacy(uint8_t* pData, uint16_t cmdOpCode);
-hciStatus_t OPT_HCI_LegacyCmd_PreCheck(uint16_t cmdOpCode);
-void OPT_HCI_LegacyCmd_Reset(void);
-uint8_t OPT_processLegacyAdvCmd(uint8_t* param, uint16_t cmdOpCode);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_legacy_cmd.c), which defines CTRL_STUB_LEGACY_CMD_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_legacy_cmd.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_LEGACY_CMD_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK hciStatus_t OPT_hciCmdParserLegacy(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK hciStatus_t OPT_HCI_LegacyCmd_PreCheck(uint16_t cmdOpCode);
+OPT_WEAK void OPT_HCI_LegacyCmd_Reset(void);
+OPT_WEAK uint8_t OPT_processLegacyAdvCmd(uint8_t* param, uint16_t cmdOpCode);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_LEGACY_CMD_H_ */

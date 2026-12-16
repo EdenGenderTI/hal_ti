@@ -491,6 +491,7 @@ extern uint8 hciSmpTaskID;
 #define HCI_EXT_RSSI_MON_SET_CONFIG                         0xFC37    //!< opcode of @ref HCI_EXT_RssiMon_SetConfigCmd
 #define HCI_EXT_RSSI_MON_GET_CONFIG                         0xFC38    //!< opcode of @ref HCI_EXT_RssiMon_GetConfigCmd
 #define HCI_EXT_RSSI_MON_GET_RSSI                           0xFC39    //!< opcode of @ref HCI_EXT_RssiMon_GetRssiStatCmd
+#define HCI_EXT_LE_SET_PERIODIC_SCAN_SKIP                   0xFC3A    //!< opcode of @ref HCI_EXT_SetPeriodicScanSkipCmd
 
 #define HCI_EXT_LL_TEST_MODE                                0xFC70    //!< opcode of @ref HCI_EXT_LLTestModeCmd
 
@@ -512,6 +513,10 @@ extern uint8 hciSmpTaskID;
 
 // Multiple Antennas Vendro Specific commands opcodes
 #define HCI_EXT_SET_DEFAULT_ANTENNA                         0xFC7D    //!< opcode of @ref HCI_EXT_SetDefaultAntennaCmd
+
+// Power Control Range Vendor Specific command opcodes
+#define HCI_EXT_SET_POWER_CTRL_RANGE                        0xFC7E    //!< opcode of @ref HCI_EXT_SetPowerCtrlRangeCmd
+#define HCI_EXT_GET_POWER_CTRL_RANGE                        0xFC7F    //!< opcode of @ref HCI_EXT_GetPowerCtrlRangeCmd
 
 /*
 ** HCI Event Codes
@@ -578,6 +583,9 @@ extern uint8 hciSmpTaskID;
 #define HCI_BLE_PADVA_RESPONSE_REPORT_EVENT               0x28      //!< Periodic Advertising Response Report Event
 #define HCI_BLE_ENHANCED_CONNECTION_COMPLETE_EVENT_V2     0x29      //!< Enhanced Connection complete V2 (PAwR supported)
 
+// BT 6.0
+#define HCI_BLE_READ_ALL_REMOTE_FEATURES_COMPLETE_EVENT   0x2B      //!< LE Read All Remote Features Complete
+
 // CS events
 #define HCI_LE_CS_READ_REMOTE_SUPPORTED_CAPABILITIES_COMPLETE_EVENT 0x2C //!< CS event Remote capabilities complete
 #define HCI_LE_CS_READ_REMOTE_FAE_TABLE_COMPLETE_EVENT              0x2D //!< CS event Read Remote FAE Table Complete
@@ -585,6 +593,7 @@ extern uint8 hciSmpTaskID;
 #define HCI_LE_CS_CONFIG_COMPLETE_EVENT                             0x2F //!< CS event create config complete
 #define HCI_LE_CS_PROCEDURE_ENABLE_COMPLETE_EVENT                   0x30 //!< CS Procedure Enable Complete
 #define HCI_LE_CS_TEST_END_COMPLETE_EVENT                           0x33 //!< CS Test End Complete
+#define HCI_LE_CS_READ_REMOTE_SUPPORTED_CAPABILITIES_V2_COMPLETE_EVENT 0x38 //!< CS v2 Remote capabilities complete
 
 // VS Meta Event Codes - Texas Instruments Inc specific!
 #define HCI_BLE_SCAN_REQ_REPORT_EVENT                     0x80      //!< event of type @ref hciEvt_BLEScanReqReport_t
@@ -673,6 +682,12 @@ extern uint8 hciSmpTaskID;
 #define HCI_EXT_RSSI_MON_RSSI_STATISTIC_EVENT              0x0438U   //!< event from @ref HCI_EXT_RssiMon_GetRssiStatCmd
 #define HCI_EXT_RSSI_MON_CB_EVENT                          0x0439U   //!< event from @ref HCI_EXT_RssiMon_ThresholdEvent
 
+// Power control range vendor specific events
+#define HCI_EXT_SET_POWER_CTRL_RANGE_EVENT                 0x043AU   //!< event from @ref HCI_EXT_SetPowerCtrlRangeCmd
+#define HCI_EXT_GET_POWER_CTRL_RANGE_EVENT                 0x043BU   //!< event from @ref HCI_EXT_GetPowerCtrlRangeCmd
+
+// Periodic scan skip vendor specific event
+#define HCI_EXT_LE_SET_PERIODIC_SCAN_SKIP_EVENT            0x043CU   //!< event from @ref HCI_EXT_SetPeriodicScanSkipCmd
 
 #define HCI_EXT_LL_TEST_MODE_EVENT                        0x0470    //!< LL Test Mode
 
@@ -683,10 +698,16 @@ extern uint8 hciSmpTaskID;
 #define PEER_PARAM_REJECT_ENABLED                         0x01      //!< Peer Device Conn Param Reject Mask Enabled
 
 
+// BT 6.0 Feature Exchange
+#define HCI_LE_READ_ALL_LOCAL_SUPPORTED_FEATURES                0x2087    //!< opcode of @ref HCI_LE_ReadAllLocalSupportedFeaturesCmd
+#define HCI_LE_READ_ALL_REMOTE_FEATURES                         0x2088    //!< opcode of @ref HCI_LE_ReadAllRemoteFeaturesCmd
+
 // Channel Sounding Commands
-#define HCI_LE_CS_READ_LOCAL_SUPPORTED_CAPABILITIES          0x2089    //!< opcode of @ref HCI_LE_CS_ReadLocalSupportedCapabilities
-#define HCI_LE_CS_READ_REMOTE_SUPPORTED_CAPABILITIES         0x208A    //!< opcode of @ref HCI_LE_CS_ReadRemoteSupportedCapabilities
-#define HCI_LE_CS_WRITE_CACHED_REMOTE_SUPPORTED_CAPABILITIES 0x208B    //!< opcode of @ref HCI_LE_CS_WriteCachedRemoteSupportedCapabilities
+#define HCI_LE_CS_READ_LOCAL_SUPPORTED_CAPABILITIES             0x2089    //!< opcode of @ref HCI_LE_CS_ReadLocalSupportedCapabilities
+#define HCI_LE_CS_READ_REMOTE_SUPPORTED_CAPABILITIES            0x208A    //!< opcode of @ref HCI_LE_CS_ReadRemoteSupportedCapabilities
+#define HCI_LE_CS_WRITE_CACHED_REMOTE_SUPPORTED_CAPABILITIES    0x208B    //!< opcode of @ref HCI_LE_CS_WriteCachedRemoteSupportedCapabilities
+#define HCI_LE_CS_READ_LOCAL_SUPPORTED_CAPABILITIES_V2          0x20A5    //!< opcode of @ref HCI_LE_CS_ReadLocalSupportedCapabilitiesV2
+#define HCI_LE_CS_WRITE_CACHED_REMOTE_SUPPORTED_CAPABILITIES_V2 0x20A6    //!< opcode of @ref HCI_LE_CS_WriteCachedRemoteSupportedCapabilitiesV2
 #define HCI_LE_CS_SECURITY_ENABLE                            0x208C    //!< opcode of @ref HCI_LE_CS_SecurityEnable
 #define HCI_LE_CS_SET_DEFAULT_SETTINGS                       0x208D    //!< opcode of @ref HCI_LE_CS_SetDefaultSettings
 #define HCI_LE_CS_READ_REMOTE_FAE_TABLE                      0x208E    //!< opcode of @ref HCI_LE_CS_ReadRemoteFAETable

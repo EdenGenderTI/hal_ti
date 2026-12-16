@@ -63,13 +63,13 @@
  */
 
 // Invalid handle for periodic advertiser
-#define PERIODIC_ADV_INVALID_HANDLE                         0xFF
+#define PERIODIC_ADV_INVALID_HANDLE                         0xFFU
 
 // Periodic advertiser state
-#define PERIODIC_ADV_STATE_DISABLE                          0x0
-#define PERIODIC_ADV_STATE_PENDING_ENABLE                   0x1
-#define PERIODIC_ADV_STATE_PENDING_TRIGGER                  0x2
-#define PERIODIC_ADV_STATE_ENABLE                           0x3
+#define PERIODIC_ADV_STATE_DISABLE                          0x0U
+#define PERIODIC_ADV_STATE_PENDING_ENABLE                   0x1U
+#define PERIODIC_ADV_STATE_PENDING_TRIGGER                  0x2U
+#define PERIODIC_ADV_STATE_ENABLE                           0x3U
 
 /*********************************************************************
  * MACROS

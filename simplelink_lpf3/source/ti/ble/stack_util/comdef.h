@@ -176,44 +176,44 @@ typedef uint32_t        halDataAlign_t;
 
 // Break a uint32_t variable into a specific byte
 #define BREAK_UINT32(var, ByteNum) \
-            ((((var) >> ((ByteNum) * 8)) & 0x00FF))
+            ((((uint32)(var)) >> ((ByteNum) * 8)) & 0xFFU)
 
 // Build a uint32_t from four bytes
-#define BUILD_UINT32(Byte0, Byte1, Byte2, Byte3) ( (((Byte3) & 0xFF) << 24) | \
-                           (((Byte2) & 0xFF) << 16) | \
-                           (((Byte1) & 0xFF) << 8)  | \
-                           ((Byte0) & 0xFF) )
+#define BUILD_UINT32(Byte0, Byte1, Byte2, Byte3) ( ((((uint32)(Byte3)) & 0xFFU) << 24) | \
+                           ((((uint32)(Byte2)) & 0xFFU) << 16) | \
+                           ((((uint32)(Byte1)) & 0xFFU) << 8)  | \
+                           (((uint32)(Byte0)) & 0xFFU) )
 
 // Build a uint16_t from two bytes
-#define BUILD_UINT16(loByte, hiByte) ( ((loByte) & 0xFF) | (((hiByte) & 0xFF) << 8) )
+#define BUILD_UINT16(loByte, hiByte) ( (((uint16)(loByte)) & 0xFFU) | ((((uint16)(hiByte)) & 0xFFU) << 8) )
 
 // Get the high byte of a uint16_t
-#define HI_UINT16(a) (((a) >> 8) & 0xFF)
+#define HI_UINT16(a) ((((uint16)(a)) >> 8) & 0xFFU)
 
 // Get the low byte of a uint16_t
-#define LO_UINT16(a) ((a) & 0xFF)
+#define LO_UINT16(a) (((uint16)(a)) & 0xFFU)
 
 // Get a uint16_t from a pointer to a byte array
 #define GET_UINT16(a) ((uint16_t)((*((uint8_t *)a)) + (((uint16_t)(*(((uint8_t *)a) + 1))) << 8)))
 
 // Build a uint8_t from two nibbles
 #define BUILD_UINT8(hiByte, loByte) \
-      (((loByte) & 0x0F) + (((hiByte) & 0x0F) << 4))
+      ((((uint8)(loByte)) & 0x0FU) + ((((uint8)(hiByte)) & 0x0FU) << 4))
 
 // Get the high nibble of a uint8_t
-#define HI_UINT8(a) (((a) >> 4) & 0x0F)
+#define HI_UINT8(a) ((((uint8)(a)) >> 4) & 0x0FU)
 
 // Get the low nibble of a uint8_t
-#define LO_UINT8(a) ((a) & 0x0F)
+#define LO_UINT8(a) (((uint8)(a)) & 0x0FU)
 
 // Write the 32bit value of 'val' in little endian format to the buffer pointed
 // to by pBuf, and increment pBuf by 4
 #define UINT32_TO_BUF_LITTLE_ENDIAN(pBuf, val) \
   do { \
-    *(pBuf)++ = ((val >>  0) & 0xFF); \
-    *(pBuf)++ = ((val >>  8) & 0xFF); \
-    *(pBuf)++ = ((val >> 16) & 0xFF); \
-    *(pBuf)++ = ((val >> 24) & 0xFF); \
+    *(pBuf)++ = (((uint32)(val)) >>  0) & 0xFFU; \
+    *(pBuf)++ = (((uint32)(val)) >>  8) & 0xFFU; \
+    *(pBuf)++ = (((uint32)(val)) >> 16) & 0xFFU; \
+    *(pBuf)++ = (((uint32)(val)) >> 24) & 0xFFU; \
   } while (0)
 
 // Return the 32bit little-endian formatted value pointed to by pBuf, and increment pBuf by 4
@@ -233,6 +233,11 @@ typedef uint32_t        halDataAlign_t;
 // Macro to clear a specific bit in a byte array
 #define CLR_BIT(DISCS, IDX)  (((DISCS)[((IDX) / 8)] &= (BV((IDX) % 8) ^ 0xFF)))
 #endif
+
+// Make sure we don't have an overrun for 16 bit 
+#define LL_WRAPAROUND_CHECK_U_WRAP16(x)             ( (uint32_t)(x) & 0xFFFFU )
+// Make sure we don't have an overrun for 32 bit 
+#define LL_WRAPAROUND_CHECK_U_WRAP32(x)             ( (uint32_t)(x) & 0xFFFFFFFFU )
 
 /*
  *  This macro is for use by other macros to form a fully valid C statement.

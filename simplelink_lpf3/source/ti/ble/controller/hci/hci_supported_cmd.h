@@ -516,12 +516,16 @@ extern "C"
 // Byte 47
 #define SUP_CMD_LE_EXTENDED_CREATE_CONN_V2                                    0x01U
 #define SUP_CMD_LE_SET_PRD_ADV_PARAMETERS_V2                                  0x02U
-#define SUP_CMD_RFU_BYTE47_BIT03                                              0x04U
-#define SUP_CMD_RFU_BYTE47_BIT04                                              0x08U
+#define SUP_CMD_LE_READ_ALL_LOCAL_SUPPORTED_FEATURES                          0x04U
+#define SUP_CMD_LE_READ_ALL_REMOTE_FEATURES                                   0x08U
 #define SUP_CMD_RFU_BYTE47_BIT05                                              0x10U
 #define SUP_CMD_RFU_BYTE47_BIT06                                              0x20U
 #define SUP_CMD_RFU_BYTE47_BIT07                                              0x40U
 #define SUP_CMD_RFU_BYTE47_BIT08                                              0x80U
+
+// Byte 49
+#define SUP_CMD_CS_RD_LOCAL_SUPPORTED_CAPABILITIES_V2                         0x04U
+#define SUP_CMD_CS_WR_CACHED_REMOTE_SUPPORTED_CAPABILITIES_V2                 0x08U
 
 // Byte 48-63 will define if we support commands in these bytes.
 
@@ -1046,7 +1050,9 @@ extern "C"
 ///////////////////////////////
 
 #define SUPPORTED_COMMAND_BYTE_47                    (SUP_CMD_LE_EXTENDED_CREATE_CONN_V2 | \
-                                                      SUP_CMD_LE_SET_PRD_ADV_PARAMETERS_V2)
+                                                      SUP_CMD_LE_SET_PRD_ADV_PARAMETERS_V2 | \
+                                                      SUP_CMD_LE_READ_ALL_LOCAL_SUPPORTED_FEATURES | \
+                                                      SUP_CMD_LE_READ_ALL_REMOTE_FEATURES)
 
 ///////////////////////////////
 // SUPPORTED_COMMAND_BYTE_48 //
@@ -1058,7 +1064,8 @@ extern "C"
 // SUPPORTED_COMMAND_BYTE_49 //
 ///////////////////////////////
 
-#define SUPPORTED_COMMAND_BYTE_49                    (SUP_CMD_NONE)
+#define SUPPORTED_COMMAND_BYTE_49                    (SUP_CMD_CS_RD_LOCAL_SUPPORTED_CAPABILITIES_V2 | \
+                                                      SUP_CMD_CS_WR_CACHED_REMOTE_SUPPORTED_CAPABILITIES_V2)
 
 ///////////////////////////////
 // SUPPORTED_COMMAND_BYTE_50 //

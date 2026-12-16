@@ -79,6 +79,7 @@
 #ifndef CTRL_RSSI_MONITOR_H_
 #define CTRL_RSSI_MONITOR_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_rssi_monitor.h"
 #include "ti/ble/controller/hci/hci.h"
 #include "ti/ble/controller/ll/ll.h"
@@ -102,22 +103,43 @@ extern hciStatus_t hci_ext_RssiMon_GetConfigCmd(void);
 extern hciStatus_t hci_ext_RssiMon_GetRssiStatCmd(uint16_t connHandle);
 
 
-// Wrapper functions for the feature implementations
-llStatus_t OPT_LL_RssiMon_Open(void);
-llStatus_t OPT_LL_RssiMon_Close(void);
-llStatus_t OPT_LL_RssiMon_GetRssiStat(uint8_t connId, int8_t* pRssiStat);
-llRssiMonCbHandle_t OPT_LL_RssiMon_Reg(uint8_t connId, int8_t lowRssiThresh, int8_t highRssiThresh, pfnRssiMonThreshCB_t pfnCB);
-llStatus_t OPT_LL_RssiMon_Unreg(llRssiMonCbHandle_t regHandle);
-llStatus_t OPT_LL_RssiMon_UnregByConnId(uint8_t connId);
-llStatus_t OPT_LL_RssiMon_SetConfig(int8_t incomeRssiWeight, uint8_t minRssiSamples);
-llStatus_t OPT_LL_RssiMon_GetConfig(int8_t* pIncomeRssiWeight, uint8_t* pMinRssiSamples);
-llStatus_t OPT_LL_RssiMon_Execute(uint8_t connId);
-llStatus_t OPT_LL_RssiMon_ClearConnData(uint8_t connId);
-void OPT_HCI_EXT_RssiMon_ReportCB(uint8_t handle, int8_t threshPass);
-hciStatus_t OPT_hci_ext_RssiMon_RegCmd(uint16_t connHandle, int8_t lowRssiThresh, int8_t highRssiThresh);
-hciStatus_t OPT_hci_ext_RssiMon_UnregCmd(llRssiMonCbHandle_t regHandle);
-hciStatus_t OPT_hci_ext_RssiMon_SetConfigCmd(int8_t incomeRssiWeight, uint8_t minRssiSamples);
-hciStatus_t OPT_hci_ext_RssiMon_GetConfigCmd(void);
-hciStatus_t OPT_hci_ext_RssiMon_GetRssiStatCmd(uint16_t connHandle);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_rssi_monitor.c), which defines CTRL_STUB_RSSI_MONITOR_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_rssi_monitor.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_RSSI_MONITOR_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK llStatus_t OPT_LL_RssiMon_Open(void);
+OPT_WEAK llStatus_t OPT_LL_RssiMon_Close(void);
+OPT_WEAK llStatus_t OPT_LL_RssiMon_GetRssiStat(uint8_t connId, int8_t* pRssiStat);
+OPT_WEAK llRssiMonCbHandle_t OPT_LL_RssiMon_Reg(uint8_t connId, int8_t lowRssiThresh, int8_t highRssiThresh, pfnRssiMonThreshCB_t pfnCB);
+OPT_WEAK llStatus_t OPT_LL_RssiMon_Unreg(llRssiMonCbHandle_t regHandle);
+OPT_WEAK llStatus_t OPT_LL_RssiMon_UnregByConnId(uint8_t connId);
+OPT_WEAK llStatus_t OPT_LL_RssiMon_SetConfig(int8_t incomeRssiWeight, uint8_t minRssiSamples);
+OPT_WEAK llStatus_t OPT_LL_RssiMon_GetConfig(int8_t* pIncomeRssiWeight, uint8_t* pMinRssiSamples);
+OPT_WEAK llStatus_t OPT_LL_RssiMon_Execute(uint8_t connId);
+OPT_WEAK llStatus_t OPT_LL_RssiMon_ClearConnData(uint8_t connId);
+OPT_WEAK void OPT_HCI_EXT_RssiMon_ReportCB(uint8_t handle, int8_t threshPass);
+OPT_WEAK hciStatus_t OPT_hci_ext_RssiMon_RegCmd(uint16_t connHandle, int8_t lowRssiThresh, int8_t highRssiThresh);
+OPT_WEAK hciStatus_t OPT_hci_ext_RssiMon_UnregCmd(llRssiMonCbHandle_t regHandle);
+OPT_WEAK hciStatus_t OPT_hci_ext_RssiMon_SetConfigCmd(int8_t incomeRssiWeight, uint8_t minRssiSamples);
+OPT_WEAK hciStatus_t OPT_hci_ext_RssiMon_GetConfigCmd(void);
+OPT_WEAK hciStatus_t OPT_hci_ext_RssiMon_GetRssiStatCmd(uint16_t connHandle);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_RSSI_MONITOR_H_ */

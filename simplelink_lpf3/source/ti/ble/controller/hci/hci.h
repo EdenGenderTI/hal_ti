@@ -1027,6 +1027,18 @@ typedef struct
   uint8  features[8];        //!< features
 } hciEvt_BLEReadRemoteFeatureComplete_t;
 
+/// @brief LE Read All Remote Features Complete Event
+typedef struct
+{
+  event_hdr_t  hdr;              //!< osal event header
+  uint8  BLEEventCode;           //!< BLE Event Code (0x2B)
+  uint8  status;                 //!< status
+  uint16 connectionHandle;       //!< connection handle
+  uint8  maxRemotePage;          //!< highest page with at least one bit set
+  uint8  maxValidPage;           //!< highest page obtained
+  uint8  features[LL_FEATURE_ALL_PAGES_SIZE]; //!< features pages 0-1 (page 0: 8B + page 1: 24B)
+} hciEvt_BLEReadAllRemoteFeaturesComplete_t;
+
 /// @brief LE Encryption Change Event
 typedef struct
 {
@@ -1346,11 +1358,12 @@ typedef struct
   uint16 syncHandle;              //!< sync handle
 } hciEvt_BLEPeriodicAdvSyncLost_t;
 
-/// @brief Periodic Advertising Sync Transfer Received V2 Event
+/// @brief Periodic Advertising Sync Transfer Received V1 Event
 typedef struct
 {
   event_hdr_t  hdr;               //!< osal event header
   uint8_t  BLEEventCode;            //!< BLE Event Code
+  uint8_t  status;                  //!< Status
   uint16_t connHandle;              //!< sync handle
   uint16_t serviceData;             //!< service data
   uint16_t syncHandle;              //!< Sync handle
@@ -1367,6 +1380,7 @@ typedef struct
 {
   event_hdr_t  hdr;               //!< osal event header
   uint8_t  BLEEventCode;            //!< BLE Event Code
+  uint8_t  status;                  //!< Status
   uint16_t connHandle;              //!< sync handle
   uint16_t serviceData;             //!< service data
   uint16_t syncHandle;              //!< Sync handle
@@ -1504,6 +1518,20 @@ PACKED_TYPEDEF_STRUCT
  * @return Pointer to buffer, or NULL.
  */
 extern void *HCI_bm_alloc( uint16 size );
+
+/**
+ * Build the return parameter buffer for a Command Complete event.
+ * HCI V2 commands return AdvHandle in addition to status.
+ *
+ * @param cmdOpCode   HCI command opcode
+ * @param status      Command status
+ * @param pData       Command data (AdvHandle bytes for V2 commands)
+ * @param returnParam Output buffer (must be at least 3 bytes)
+ *
+ * @return Size of the return parameter buffer
+ */
+extern uint8_t HCI_BuildCommandComplete_ReturnValue(uint16_t cmdOpCode, uint8_t status,
+                                                   uint8_t *pData, uint8_t *returnParam);
 
 /**
  * Free memory using buffer management.
@@ -2302,6 +2330,32 @@ extern hciStatus_t HCI_LE_ReadChannelMapCmd( uint16 connHandle );
  * @return @ref HCI_SUCCESS
  */
 extern hciStatus_t HCI_LE_ReadRemoteUsedFeaturesCmd( uint16 connHandle );
+
+/**
+ * Read all remote features (pages 0 through N) from a connected device.
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CommandStatus_t with cmdOpcode
+ *      @ref HCI_LE_READ_ALL_REMOTE_FEATURES <br>
+ * HCI_LE_Read_All_Remote_Features_Complete event (subevent 0x2B)
+ *
+ * @param connHandle     Connection handle.
+ * @param pagesRequested Highest page number the Host requires (0x00-0x0A).
+ *
+ * @return @ref HCI_SUCCESS
+ */
+extern hciStatus_t HCI_LE_ReadAllRemoteFeaturesCmd( uint16_t connHandle, uint8_t pagesRequested );
+
+/**
+ * Read all local supported features (pages 0-10).
+ *
+ * @par Corresponding Events
+ * @ref hciEvt_CmdComplete_t with cmdOpcode
+ *      @ref HCI_LE_READ_ALL_LOCAL_SUPPORTED_FEATURES
+ *
+ * @return @ref HCI_SUCCESS
+ */
+extern hciStatus_t HCI_LE_ReadAllLocalSupportedFeaturesCmd( void );
 
 /**
  * Perform an encryption using AES128.
@@ -4702,6 +4756,51 @@ hciStatus_t HCI_EXT_SendPowerControlRequestCmd( uint16_t connHandle,
                                                 uint8_t  aprEnalbe );
 
 /*******************************************************************************
+ * @fn          HCI_EXT_SetPowerCtrlRangeCmd
+ *
+ * @brief       Set the TX power range used during power control procedures.
+ *              Pass 0x80 for to leave either bound unchanged.
+ *
+ * @Design      BLE_LOKI-4240
+ *
+ * input parameters
+ *
+ * @param       minTxPower - Minimum TX power in dBm. Must be within hardware range.
+ *                           Pass 0x80 to leave unchanged.
+ * @param       maxTxPower - Maximum TX power in dBm. Must be within hardware range.
+ *                           Pass 0x80 to leave unchanged.
+ *
+ * output parameters
+ *
+ * @param       None
+ *
+* @return      HCI_SUCCESS
+*              HCI_STATUS_ERROR_BAD_PARAMETER - the requested range is out of hardware limits, or min > max
+*              HCI_STATUS_ERROR_UNACCEPTABLE_CONN_PARAMETERS - An active connection TX power violates the new range.
+ */
+hciStatus_t HCI_EXT_SetPowerCtrlRangeCmd( int8_t minTxPower, int8_t maxTxPower );
+
+/*******************************************************************************
+ * @fn          HCI_EXT_GetPowerCtrlRangeCmd
+ *
+ * @brief       Get the current user-configured TX power range limits.
+ *
+ * @Design      BLE_LOKI-4240
+ *
+ * input parameters
+ *
+ * @param       None
+ *
+ * output parameters
+ *
+ * @param       minTxPower - Pointer to receive current min limit.
+ * @param       maxTxPower - Pointer to receive current max limit.
+ *
+ * @return      @ref HCI_SUCCESS or @ref HCI_STATUS_ERROR_BAD_PARAMETER - minTxPower or maxTxPower is NULL.
+ */
+hciStatus_t HCI_EXT_GetPowerCtrlRangeCmd( int8_t *minTxPower, int8_t *maxTxPower );
+
+/*******************************************************************************
  * @fn          HCI_EXT_SetDefaultAntenna
  *
  * @brief       This API is to be called by the host to set a default antenna
@@ -4826,6 +4925,36 @@ hciStatus_t HCI_EXT_RssiMon_GetConfigCmd(void);
  *              The statistic data is raised through the command complete event
  */
 hciStatus_t HCI_EXT_RssiMon_GetRssiStatCmd(uint16_t connHandle);
+
+/*******************************************************************************
+ * @fn          HCI_EXT_SetPeriodicScanSkipCmd
+ *
+ * @brief       Vendor-specific command to change the skip parameter of an
+ *              already-established Periodic Scan or PAwR sync at runtime,
+ *              without tearing down the sync.
+ *
+ *              skip=0  : listen to every periodic event (TED fast-scan mode).
+ *              skip=N  : listen to 1 out of every N+1 events (power-saving).
+ *
+ *              The change takes effect on the next periodic event.
+ *
+ * @Design      BLE_LOKI-4484
+ *
+ * input parameters
+ *
+ * @param       syncHandle - Handle of the active periodic sync to update.
+ * @param       newSkip    - New skip value (0 to PERIODIC_SCAN_CREATE_SYNC_SKIP_MAX_VAL).
+ *
+ * output parameters
+ *
+ * @param       None
+ *
+ * @return      HCI_SUCCESS
+ *              HCI_ERROR_CODE_UNKNOWN_ADVERTISING_IDENTIFIER        - syncHandle not found
+ *              HCI_ERROR_CODE_CMD_DISALLOWED         - sync not in established state
+ *              HCI_ERROR_CODE_INVALID_HCI_CMD_PARAMS - newSkip out of range
+ */
+hciStatus_t HCI_EXT_SetPeriodicScanSkipCmd( uint16_t syncHandle, uint16_t newSkip );
 
 /*******************************************************************************
  * @fn          HCI_LE_PAdvSetInfoTransferCmd

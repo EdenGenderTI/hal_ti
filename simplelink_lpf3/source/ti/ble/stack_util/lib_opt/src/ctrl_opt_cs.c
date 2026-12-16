@@ -110,11 +110,6 @@ csStatus_e OPT_LL_CS_RemoveConfig(uint16_t connId, uint8_t configId)
     return LL_CS_RemoveConfig(connId, configId);
 }
 
-csStatus_e OPT_LL_CS_GetConfig(uint16_t connId, uint8_t configId, csConfigurationSet_t* pConfig)
-{
-    return LL_CS_GetConfig(connId, configId, pConfig);
-}
-
 csStatus_e OPT_LL_CS_SecurityEnable(uint16_t connId)
 {
     return LL_CS_SecurityEnable(connId);
@@ -275,11 +270,6 @@ void OPT_LL_CS_Handover_SnPopulateSnData(uint16 connHandle, uint8_t * pParams)
     LL_CS_Handover_SnPopulateSnData(connHandle, pParams);
 }
 
-uint16 OPT_llConnGetMissCountMargin(void)
-{
-    return llConnGetMissCountMargin();
-}
-
 bool OPT_LL_CS_isCsInProgress(uint16_t connId)
 {
     return LL_CS_isCsInProgress(connId);
@@ -300,9 +290,19 @@ void OPT_llCsPrecal_clear(void)
     llCsPrecal_clear();
 }
 
-uint8_t OPT_LL_CS_GetTswByACI(csACI_e ACI, uint8_t initTsw, uint8_t reflTsw)
+uint8_t OPT_LL_CS_GetTswByACI(csACI_e ACI, uint8_t initTsw, uint8_t reflTsw, uint8_t reflTswIpt, bool ipt)
 {
-    return LL_CS_GetTswByACI(ACI, initTsw, reflTsw);
+    return LL_CS_GetTswByACI(ACI, initTsw, reflTsw, reflTswIpt, ipt);
+}
+
+const csConfigurationSet_t* OPT_llCsDbGetConfiguration(uint16 connId, uint8 configId)
+{
+    return llCsDbGetConfiguration(connId, configId);
+}
+
+uint32_t OPT_llCsGetConnTimeLimit(llConnState_t* connPtr)
+{
+    return llCsGetConnTimeLimit(connPtr);
 }
 
 #endif /* defined(CHANNEL_SOUNDING) */

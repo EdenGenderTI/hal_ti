@@ -79,6 +79,7 @@
 #ifndef CTRL_ADV_CONN_H_
 #define CTRL_ADV_CONN_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/ble/controller/ll/ll_common.h"
 #include "ti/ble/controller/ll/ll_ble.h"
 #include "ti/ble/controller/ll/ll_ae.h"
@@ -108,27 +109,48 @@ extern llStatus_t LE_checkAdvConnStatus(advSet_t* pAdvSet, aeEnableCmd_t* pCmdPa
 extern bool ll_AdvConnIsEnable(void);
 
 
-// Wrapper functions for the feature implementations
-void OPT_llProcessPeripheralConnectionCreated(llConnState_t* connPtr, uint8_t ownAddType, uint16_t pAdvSyncHandle);
-void OPT_llProcessPeripheralControlPacket(llConnState_t* connPtr, uint8_t* pPkt);
-uint8_t OPT_llCheckPeripheralTerminate(uint8_t connId);
-RCL_Callback OPT_LL_GetRfPeripheralCallback(void);
-void OPT_llAlignToNextEvent(llConnState_t* connPtr);
-uint8_t OPT_llLastCmdDoneEventHandleConnectRequest(void);
-void OPT_llPeripheral_TaskEnd(void);
-uint8_t OPT_llProcessPeripheralControlProcedures(llConnState_t* connPtr);
-void OPT_llBuildCtrlPktPeri(llConnState_t* connPtr, uint8_t* pData, uint8_t ctrlPkt);
-void OPT_llPostSetupCtrlPktPeri(llConnState_t* connPtr, uint8_t ctrlPkt);
-hciStatus_t OPT_hciCmdParserPeripheral(uint8_t* pData, uint16_t cmdOpCode);
-hciStatus_t OPT_hciCmdParserExtVendorSpecificPeripheral(uint8_t* pData, uint16_t cmdOpCode);
-void OPT_llAdv_TaskConnect(void);
-void OPT_llSetTaskPeripheral(uint8_t connId, void* nextConnCmd);
-uint8_t OPT_llCheckAdvEventType(advSet_t* pAdvSet);
-void OPT_llupdateAdvCmdForHDC(advSet_t* pAdvSet, aeLegacyRf_t* pRf);
-void OPT_llSendRejectInd(llConnState_t* connPtr, uint8_t errorCode);
-void OPT_LL_setAdvConnDefualtValues(void);
-void OPT_LE_SetExtAdvParamsAdvConn(aeSetParamCmd_t* pCmdParams, advSet_t* pAdvSet);
-llStatus_t OPT_LE_checkAdvConnStatus(advSet_t* pAdvSet, aeEnableCmd_t* pCmdParams);
-bool OPT_ll_AdvConnIsEnable(void);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_adv_conn.c), which defines CTRL_STUB_ADV_CONN_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_adv_conn.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_ADV_CONN_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK void OPT_llProcessPeripheralConnectionCreated(llConnState_t* connPtr, uint8_t ownAddType, uint16_t pAdvSyncHandle);
+OPT_WEAK void OPT_llProcessPeripheralControlPacket(llConnState_t* connPtr, uint8_t* pPkt);
+OPT_WEAK uint8_t OPT_llCheckPeripheralTerminate(uint8_t connId);
+OPT_WEAK RCL_Callback OPT_LL_GetRfPeripheralCallback(void);
+OPT_WEAK void OPT_llAlignToNextEvent(llConnState_t* connPtr);
+OPT_WEAK uint8_t OPT_llLastCmdDoneEventHandleConnectRequest(void);
+OPT_WEAK void OPT_llPeripheral_TaskEnd(void);
+OPT_WEAK uint8_t OPT_llProcessPeripheralControlProcedures(llConnState_t* connPtr);
+OPT_WEAK void OPT_llBuildCtrlPktPeri(llConnState_t* connPtr, uint8_t* pData, uint8_t ctrlPkt);
+OPT_WEAK void OPT_llPostSetupCtrlPktPeri(llConnState_t* connPtr, uint8_t ctrlPkt);
+OPT_WEAK hciStatus_t OPT_hciCmdParserPeripheral(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK hciStatus_t OPT_hciCmdParserExtVendorSpecificPeripheral(uint8_t* pData, uint16_t cmdOpCode);
+OPT_WEAK void OPT_llAdv_TaskConnect(void);
+OPT_WEAK void OPT_llSetTaskPeripheral(uint8_t connId, void* nextConnCmd);
+OPT_WEAK uint8_t OPT_llCheckAdvEventType(advSet_t* pAdvSet);
+OPT_WEAK void OPT_llupdateAdvCmdForHDC(advSet_t* pAdvSet, aeLegacyRf_t* pRf);
+OPT_WEAK void OPT_llSendRejectInd(llConnState_t* connPtr, uint8_t errorCode);
+OPT_WEAK void OPT_LL_setAdvConnDefualtValues(void);
+OPT_WEAK void OPT_LE_SetExtAdvParamsAdvConn(aeSetParamCmd_t* pCmdParams, advSet_t* pAdvSet);
+OPT_WEAK llStatus_t OPT_LE_checkAdvConnStatus(advSet_t* pAdvSet, aeEnableCmd_t* pCmdParams);
+OPT_WEAK bool OPT_ll_AdvConnIsEnable(void);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_ADV_CONN_H_ */

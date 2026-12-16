@@ -79,6 +79,7 @@
 #ifndef CTRL_COEX_H_
 #define CTRL_COEX_H_
 
+#include "ti/ble/stack_util/comdef.h"
 #include "ti/drivers/RCL.h"
 #include "ti/drivers/rcl/commands/ble5.h"
 #include "ti/ble/controller/ll/ll_coex.h"
@@ -108,17 +109,38 @@ extern RCL_CmdBle5GenericTx LL_COEX_RCL_CmdBle5GenericTx_DefaultRuntime(void);
 extern RCL_CtxGenericTx LL_COEX_RCL_CtxGenericTx_DefaultRuntime(void);
 extern RCL_CmdBle5ChAssessment LL_COEX_RCL_CmdBle5ChAssessment_DefaultRuntime(void);
 
-// Wrapper functions for the feature implementations
-RCL_CmdBle5Advertiser OPT_RCL_CmdBle5Advertiser_init(void);
-RCL_CmdBle5AuxAdvertiser OPT_RCL_CmdBle5AuxAdvertiser_init(void);
-RCL_CmdBle5PeriodicAdvertiser OPT_RCL_CmdBle5PeriodicAdvertiser_init(void);
-RCL_CmdBle5Initiator OPT_RCL_CmdBle5Initiator_init(void);
-RCL_CmdBle5Scanner OPT_RCL_CmdBle5Scanner_init(void);
-RCL_CmdBle5PeriodicScanner OPT_RCL_CmdBle5PeriodicScanner_init(void);
-RCL_CmdBle5Connection OPT_RCL_CmdBle5Connection_init(void);
-RCL_CmdBle5GenericRx OPT_RCL_CmdBle5GenericRx_init(void);
-RCL_CmdBle5GenericTx OPT_RCL_CmdBle5GenericTx_init(void);
-RCL_CtxGenericTx OPT_RCL_CtxGenericTx_init(void);
-RCL_CmdBle5ChAssessment OPT_RCL_CmdBle5ChAssessment_init(void);
+// Wrapper functions for the feature implementations.
+// OPT_WEAK is weak ONLY inside this feature's own stub translation unit
+// (ctrl_stub_coex.c), which defines CTRL_STUB_COEX_WEAK_IMPL
+// before including this header. There the weak prototype matches the weak stub
+// definition (keeps declaration/definition qualifiers consistent for
+// MISRA/Klocwork DECL.FUNC.NAME.QUAL).
+// Every other translation unit that merely references these wrappers -- the
+// dispatch tables in hci_cmd_parser.c and the strong
+// ctrl_opt_coex.c -- sees a NON-weak prototype. This is
+// required: those references must stay strong so the linker still extracts the
+// weak stub definition from the library archive when the feature is disabled.
+// A weak reference does NOT trigger archive member extraction, which would
+// leave the referencing pointer (e.g. a hciCmdParsersArray[] slot) NULL and
+// crash on first use.
+#if defined(CTRL_STUB_COEX_WEAK_IMPL)
+#define OPT_WEAK WEAK_FUNC
+#else
+#define OPT_WEAK
+#endif
+
+OPT_WEAK RCL_CmdBle5Advertiser OPT_RCL_CmdBle5Advertiser_init(void);
+OPT_WEAK RCL_CmdBle5AuxAdvertiser OPT_RCL_CmdBle5AuxAdvertiser_init(void);
+OPT_WEAK RCL_CmdBle5PeriodicAdvertiser OPT_RCL_CmdBle5PeriodicAdvertiser_init(void);
+OPT_WEAK RCL_CmdBle5Initiator OPT_RCL_CmdBle5Initiator_init(void);
+OPT_WEAK RCL_CmdBle5Scanner OPT_RCL_CmdBle5Scanner_init(void);
+OPT_WEAK RCL_CmdBle5PeriodicScanner OPT_RCL_CmdBle5PeriodicScanner_init(void);
+OPT_WEAK RCL_CmdBle5Connection OPT_RCL_CmdBle5Connection_init(void);
+OPT_WEAK RCL_CmdBle5GenericRx OPT_RCL_CmdBle5GenericRx_init(void);
+OPT_WEAK RCL_CmdBle5GenericTx OPT_RCL_CmdBle5GenericTx_init(void);
+OPT_WEAK RCL_CtxGenericTx OPT_RCL_CtxGenericTx_init(void);
+OPT_WEAK RCL_CmdBle5ChAssessment OPT_RCL_CmdBle5ChAssessment_init(void);
+
+#undef OPT_WEAK
 
 #endif /* CTRL_COEX_H_ */

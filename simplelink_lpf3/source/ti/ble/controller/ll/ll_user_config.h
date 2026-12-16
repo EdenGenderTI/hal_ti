@@ -161,6 +161,7 @@ typedef struct
   uint8_t                 numAntennas;
   uint8_t                 antennasMuxValues;
   uint8_t                 csStepsResultsFormat;       // Format of Channel Sounding steps resuults - HCI \ Custom
+  uint8_t                 csIptCapabilityEnabled;     // CS Inline PCT Transfer (IPT) capability advertised in CS Capabilities PDU
   int8                    defaultTxPowerDbm;          // The default Tx Power value in dBm
   bool                    defaultTxPowerFraction;     // The fraction field allows 0.5 dB steps in the power table
                                                       // 0 - use the integer Tx power dBm value
